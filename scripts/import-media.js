@@ -18,7 +18,7 @@ import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = process.env.SUPABASE_URL?.trim()
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-const limit = Math.max(1, Math.min(100, Number(process.env.MEDIA_LIMIT ?? 50)))
+const limit = Math.max(1, Math.min(500, Number(process.env.MEDIA_LIMIT ?? 50)))
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run') || process.env.DRY_RUN === '1'
 const requested = args.filter((arg) => !arg.startsWith('--'))
@@ -89,16 +89,24 @@ function cleanDescription(value) {
     .trim()
 }
 
+function normalizeYear(value) {
+  const match = String(value ?? '').match(/\d{4}/)
+  if (!match) return null
+  const year = Number(match[0])
+  // Keep the existing titles.year constraint happy. Older films can be added
+  // manually through the admin panel if needed.
+  return year >= 1950 && year <= 2100 ? year : null
+}
+
 function cinemetaTitle(meta, category) {
   const imdbId = meta.imdb_id || meta.id
   const yearValue = meta.releaseInfo || meta.year || meta.released
-  const yearMatch = String(yearValue ?? '').match(/\d{4}/)
   return {
     category,
     external_source: 'cinemeta',
     external_id: imdbId,
     title: meta.name,
-    year: yearMatch ? Number(yearMatch[0]) : null,
+    year: normalizeYear(yearValue),
     platform: null,
     poster_url: imdbId
       ? `https://images.metahub.space/poster/large/${imdbId}/img`
@@ -109,12 +117,31 @@ function cinemetaTitle(meta, category) {
 }
 
 async function importCinemeta(kind, category) {
-  const url = `https://v3-cinemeta.strem.io/catalog/${kind}/top.json`
-  const data = await fetchJson(url)
-  const metas = Array.isArray(data.metas) ? data.metas.slice(0, limit) : []
-  const rows = metas
-    .filter((meta) => meta?.name && (meta.imdb_id || meta.id))
-    .map((meta) => cinemetaTitle(meta, category))
+  const rows = []
+  const seen = new Set()
+  for (let skip = 0; rows.length < limit; skip += 50) {
+    const url =
+      skip === 0
+        ? `https://v3-cinemeta.strem.io/catalog/${kind}/top.json`
+        : `https://v3-cinemeta.strem.io/catalog/${kind}/top/skip=${skip}.json`
+    const data = await fetchJson(url)
+    const metas = Array.isArray(data.metas) ? data.metas : []
+    if (metas.length === 0) break
+
+    let added = 0
+    for (const meta of metas) {
+      if (rows.length >= limit) break
+      if (!meta?.name || !(meta.imdb_id || meta.id)) continue
+      const row = cinemetaTitle(meta, category)
+      if (seen.has(row.external_id)) continue
+      seen.add(row.external_id)
+      rows.push(row)
+      added += 1
+    }
+
+    if (added === 0) break
+    await sleep(300)
+  }
   console.log(`${category}: получено ${rows.length} из Cinemeta`)
   return rows
 }
@@ -155,7 +182,7 @@ async function importAnime() {
         external_source: 'anilist',
         external_id: String(item.id),
         title: item.title?.english || item.title?.romaji || 'Без названия',
-        year: item.startDate?.year ?? null,
+        year: normalizeYear(item.startDate?.year),
         platform: null,
         poster_url: item.coverImage?.extraLarge || item.coverImage?.large || null,
         description: cleanDescription(item.description),
