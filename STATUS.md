@@ -40,6 +40,7 @@ npm run dev
 | Email confirmation | ✅ выключен |
 | Каталог RAWG | ✅ **500 игр импортированы из RAWG** |
 | Постеры RAWG | ✅ загружаются с CDN |
+| GitHub | ✅ код запушен в `YuriiShtain/game-tops` |
 | Vercel | ⏳ деплой ещё не выполнен |
 
 **Проект Supabase:** `pgljadxchvycubxliivh`  
@@ -84,31 +85,26 @@ npm run dev
 
 ## Следующий шаг: деплой на Vercel
 
-1. Создай репозиторий на GitHub и запушь проект:
+Репозиторий уже создан и запушен:
 
-   ```bash
-   cd C:\Users\SystemX\Documents\deepseek-harness\default-workspace\game-tops
-   git init
-   git add .
-   git commit -m "GameTops MVP"
-   git branch -M main
-   git remote add origin https://github.com/ТВОЙ_АККАУНТ/game-tops.git
-   git push -u origin main
-   ```
+```text
+https://github.com/YuriiShtain/game-tops
+```
 
-2. В Vercel: **Add New → Project** → выбери репозиторий.
-3. Framework Preset: **Vite**, Build Command: `npm run build`, Output: `dist`.
-4. Добавь переменные для Production, Preview и Development:
+1. В Vercel: **Add New → Project** → выбери `game-tops`.
+2. Framework Preset: **Vite**, Build Command: `npm run build`, Output: `dist`.
+3. Добавь переменные для Production, Preview и Development:
 
    ```env
    VITE_SUPABASE_URL=https://pgljadxchvycubxliivh.supabase.co
    VITE_SUPABASE_ANON_KEY=...
    ```
 
+   Значение anon key возьми из `.env.local`.
+4. Нажми **Deploy**.
 5. В Supabase → **Authentication → URL Configuration** добавь production-домен:
    - Site URL: `https://твой-проект.vercel.app`
    - Redirect URLs: `https://твой-проект.vercel.app/**`
-
 6. Проверь на телефоне: регистрация → вход → оценка → ранг → топ.
 
 `vercel.json` уже содержит SPA-rewrite, чтобы прямые ссылки не давали 404.
