@@ -203,7 +203,7 @@ export function TopListPage() {
                           {item.title.title}
                         </h2>
                         <p className="mt-1.5 text-[11px] text-slate-500">
-                          {CATEGORY_META[item.title.category].singular} ·{' '}
+                          {(CATEGORY_META[item.title.category] ?? CATEGORY_META.game).singular} ·{' '}
                           {item.title.year ?? '—'}
                         </p>
                         <div className="mt-2 flex items-center gap-2 text-[11px]">

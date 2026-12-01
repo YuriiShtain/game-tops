@@ -11,7 +11,7 @@ export function GameCard({ game, eager = false }: { game: Title; eager?: boolean
     .map((platform) => platform.trim())
     .filter(Boolean)
     .slice(0, 2)
-  const category = CATEGORY_META[game.category]
+  const category = CATEGORY_META[game.category] ?? CATEGORY_META.game
 
   return (
     <Link
@@ -23,7 +23,7 @@ export function GameCard({ game, eager = false }: { game: Title; eager?: boolean
           <Poster src={game.poster_url} title={game.title} eager={eager} className="size-full" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/80 to-transparent" />
 
-          {game.category !== 'game' && (
+          {game.category && game.category !== 'game' && (
             <span className="absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/70 px-2 py-1 text-[9px] font-bold tracking-wide text-white/80 uppercase backdrop-blur-md">
               {category.singular}
             </span>

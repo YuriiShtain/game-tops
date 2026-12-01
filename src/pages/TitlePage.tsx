@@ -178,7 +178,7 @@ export function TitlePage() {
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
-  const category = CATEGORY_META[game.category]
+  const category = CATEGORY_META[game.category] ?? CATEGORY_META.game
   const hasRatings = game.ratings_count > 0
   const averageTone = hasRatings ? scoreTone(game.average_score) : 'text-slate-500'
   const verdict = hasRatings ? scoreLabel(game.average_score) : 'Пока без оценок'

@@ -222,7 +222,8 @@ export function TopListForm({
                       {game.title}
                     </span>
                     <span className="block text-[10px] text-slate-500">
-                      {CATEGORY_META[game.category].singular} · {game.year ?? '—'}
+                      {(CATEGORY_META[game.category] ?? CATEGORY_META.game).singular} ·{' '}
+                      {game.year ?? '—'}
                     </span>
                   </span>
                   <span
