@@ -1,0 +1,254 @@
+import {
+  ArrowUpRight,
+  LayoutGrid,
+  LogIn,
+  LogOut,
+  Menu,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { Avatar } from './Avatar'
+import { Logo } from './Logo'
+import { Toaster } from './Toaster'
+import { ScrollToTop } from './ScrollToTop'
+
+const navItems = [
+  { to: '/', label: 'Главная', end: true },
+  { to: '/catalog', label: 'Каталог', end: false },
+]
+
+function navClass({ isActive }: { isActive: boolean }): string {
+  return `relative rounded-lg px-3 py-2 text-sm font-medium transition ${
+    isActive ? 'bg-white/[0.06] text-white' : 'text-slate-400 hover:text-white'
+  }`
+}
+
+export function Layout() {
+  const { user, profile, loading, isDemo, signOut } = useAuth()
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    setOpen(false)
+  }, [location.pathname])
+
+  async function handleSignOut() {
+    await signOut()
+    navigate('/')
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <ScrollToTop />
+      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink/80 backdrop-blur-xl">
+        <div className="container-page flex h-[70px] items-center justify-between gap-4">
+          <div className="flex items-center gap-7">
+            <Logo />
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Основная навигация">
+              {navItems.map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
+                  {item.label}
+                </NavLink>
+              ))}
+              {user && (
+                <NavLink to="/profile" className={navClass}>
+                  Профиль
+                </NavLink>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isDemo && (
+              <span
+                className="hidden rounded-md border border-violet-400/25 bg-violet-400/10 px-2 py-1 text-[9px] font-bold tracking-[0.18em] text-violet-300 sm:inline-flex"
+                title="Данные хранятся в браузере. Подключи Supabase через .env.local"
+              >
+                DEMO
+              </span>
+            )}
+
+            {loading ? (
+              <div className="skeleton size-9 rounded-full" />
+            ) : user && profile ? (
+              <div className="hidden items-center gap-2 sm:flex">
+                <Link
+                  to="/profile"
+                  className="group flex items-center gap-2 rounded-xl border border-line bg-panel-2/70 py-1.5 pr-3 pl-1.5 transition hover:border-slate-500/50"
+                >
+                  <Avatar name={profile.username} src={profile.avatar_url} size="sm" />
+                  <span className="max-w-28 truncate text-xs font-semibold text-slate-200 group-hover:text-white">
+                    {profile.username}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="btn-ghost size-9 p-0"
+                  title="Выйти"
+                  aria-label="Выйти из аккаунта"
+                >
+                  <LogOut size={17} />
+                </button>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-2 sm:flex">
+                <Link to="/login" className="btn-ghost">
+                  <LogIn size={16} />
+                  Войти
+                </Link>
+                <Link to="/login?mode=register" className="btn-primary">
+                  <Sparkles size={15} />
+                  Создать аккаунт
+                </Link>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-secondary size-9 p-0 md:hidden"
+              onClick={() => setOpen((value) => !value)}
+              aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
+              aria-expanded={open}
+            >
+              {open ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+
+        {open && (
+          <div className="border-t border-white/[0.06] bg-ink/95 md:hidden">
+            <div className="container-page flex flex-col gap-1 py-4">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${
+                      isActive ? 'bg-white/[0.06] text-white' : 'text-slate-400'
+                    }`
+                  }
+                >
+                  <LayoutGrid size={17} />
+                  {item.label}
+                </NavLink>
+              ))}
+              {user && profile ? (
+                <>
+                  <NavLink
+                    to="/profile"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300"
+                  >
+                    <Avatar name={profile.username} src={profile.avatar_url} size="sm" />
+                    <span className="min-w-0 flex-1 truncate">{profile.username}</span>
+                    <span className="text-[10px] text-slate-500">профиль</span>
+                  </NavLink>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-red-300"
+                  >
+                    <LogOut size={17} />
+                    Выйти
+                  </button>
+                </>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Link to="/login" className="btn-secondary">
+                    <LogIn size={16} />
+                    Войти
+                  </Link>
+                  <Link to="/login?mode=register" className="btn-primary">
+                    <UserRound size={16} />
+                    Регистрация
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="flex-1">
+        <Outlet />
+      </main>
+
+      <footer className="mt-24 border-t border-white/[0.06] bg-ink-soft/60">
+        <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Logo />
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+              Каталог игр, честные оценки и личные топы. Собирай коллекцию, находи
+              новое и делись вкусом с теми, кто играет так же внимательно.
+            </p>
+            <p className="mt-5 text-[11px] text-slate-600">
+              {isDemo
+                ? 'Демо-режим: данные хранятся только в этом браузере.'
+                : 'Данные синхронизированы с Supabase.'}
+            </p>
+          </div>
+
+          <div>
+            <h4 className="text-[11px] font-bold tracking-[0.18em] text-slate-400 uppercase">
+              Разделы
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-muted">
+              <li>
+                <Link to="/catalog" className="transition hover:text-white">
+                  Каталог игр
+                </Link>
+              </li>
+              <li>
+                <Link to="/profile" className="transition hover:text-white">
+                  Мой профиль
+                </Link>
+              </li>
+              <li>
+                <Link to="/login" className="transition hover:text-white">
+                  Вход и регистрация
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-[11px] font-bold tracking-[0.18em] text-slate-400 uppercase">
+              Проект
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-muted">
+              <li>
+                <a
+                  href="https://rawg.io/apidocs"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 transition hover:text-white"
+                >
+                  RAWG API <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://supabase.com/docs"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 transition hover:text-white"
+                >
+                  Supabase <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li className="text-slate-600">© 2026 GameTops</li>
+            </ul>
+          </div>
+        </div>
+      </footer>
+
+      <Toaster />
+    </div>
+  )
+}

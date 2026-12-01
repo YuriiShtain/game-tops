@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" role="img" aria-label="OUTER WILDS">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1a2b"/><stop offset="1" stop-color="#05070b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#c2410c" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#c2410c" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#c2410c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".45" stop-color="#05070b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070b" stop-opacity=".92"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#glow)"/>
+  
+      <g fill="#fdba74" opacity=".3">
+        <path d="M420 120 L600 360 L420 600 L240 360 Z"/>
+        <path d="M420 210 L535 360 L420 510 L305 360 Z" fill="#000" opacity=".35"/>
+      </g>
+  <rect y="420" width="600" height="480" fill="url(#fade)"/>
+  <rect width="600" height="900" filter="url(#grain)" opacity=".4"/>
+  <g font-family="Arial, sans-serif" fill="#f8fafc">
+    <text x="48" y="62" font-size="14" font-weight="700" letter-spacing="4" opacity=".72">GAMETOPS / SELECTION</text>
+    <text x="48" y="108" font-size="12" font-weight="700" letter-spacing="3" fill="#fdba74">ADVENTURE</text>
+    <text x="48" y="842" font-size="14" font-weight="700" letter-spacing="3" opacity=".5">2019 · ADVENTURE</text>
+  </g>
+  <text x="48" y="645.3" font-family="Arial Black, Arial, sans-serif" font-size="78" font-weight="900" letter-spacing="-2.2" fill="#f8fafc">OUTER</text><text x="48" y="725.6" font-family="Arial Black, Arial, sans-serif" font-size="78" font-weight="900" letter-spacing="-2.2" fill="#f8fafc">WILDS</text>
+  <rect x="48" y="858" width="64" height="4" fill="#c2410c"/>
+  <text x="552" y="62" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2" opacity=".55">GT</text>
+</svg>

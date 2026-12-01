@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" role="img" aria-label="HALF-LIFE 2">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1917"/><stop offset="1" stop-color="#05070b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#c2410c" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#c2410c" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#c2410c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".45" stop-color="#05070b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070b" stop-opacity=".92"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#glow)"/>
+  
+        <circle cx="300" cy="330" r="205" fill="#fed7aa" opacity=".16"/>
+        <circle cx="300" cy="330" r="150" fill="none" stroke="#fed7aa" stroke-width="2" opacity=".55"/>
+        <path d="M95 460 Q300 600 505 460" fill="none" stroke="#fed7aa" stroke-width="2" opacity=".3"/>
+  <rect y="420" width="600" height="480" fill="url(#fade)"/>
+  <rect width="600" height="900" filter="url(#grain)" opacity=".4"/>
+  <g font-family="Arial, sans-serif" fill="#f8fafc">
+    <text x="48" y="62" font-size="14" font-weight="700" letter-spacing="4" opacity=".72">GAMETOPS / SELECTION</text>
+    <text x="48" y="108" font-size="12" font-weight="700" letter-spacing="3" fill="#fed7aa">SHOOTER</text>
+    <text x="48" y="842" font-size="14" font-weight="700" letter-spacing="3" opacity=".5">2004 · SHOOTER</text>
+  </g>
+  <text x="48" y="726.7" font-family="Arial Black, Arial, sans-serif" font-size="73" font-weight="900" letter-spacing="-2.2" fill="#f8fafc">HALF-LIFE 2</text>
+  <rect x="48" y="858" width="64" height="4" fill="#c2410c"/>
+  <text x="552" y="62" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2" opacity=".55">GT</text>
+</svg>
