@@ -43,15 +43,36 @@ const supabase = serviceRoleKey
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function fetchJson(url, options) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'GameTopsMediaImport/1.0 (educational MVP)',
-      ...(options?.headers ?? {}),
-    },
-  })
+async function fetchJson(url, options, attempt = 1) {
+  let response
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'GameTopsMediaImport/1.0 (educational MVP)',
+        ...(options?.headers ?? {}),
+      },
+    })
+  } catch (error) {
+    if (attempt <= 4) {
+      const wait = attempt * 1200
+      console.warn(`Сетевая ошибка (${error.message}). Повтор через ${wait} мс…`)
+      await sleep(wait)
+      return fetchJson(url, options, attempt + 1)
+    }
+    throw error
+  }
+
+  if (response.status === 429 || response.status >= 500) {
+    if (attempt <= 4) {
+      const wait = attempt * 1500
+      console.warn(`Источник ответил ${response.status}. Повтор через ${wait} мс…`)
+      await sleep(wait)
+      return fetchJson(url, options, attempt + 1)
+    }
+  }
+
   if (!response.ok) {
     throw new Error(`${response.status} ${url}: ${(await response.text()).slice(0, 300)}`)
   }
