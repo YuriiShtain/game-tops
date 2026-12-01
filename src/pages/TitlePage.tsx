@@ -18,6 +18,7 @@ import { PageLoader } from '../components/PageLoader'
 import { Poster } from '../components/Poster'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../lib/api'
+import { CATEGORY_META, categoryPath } from '../lib/categories'
 import { formatDate, formatScore, pluralize } from '../lib/format'
 import type { Rating, RatingWithProfile, Title } from '../lib/types'
 import { useToastStore } from '../store/toastStore'
@@ -156,8 +157,8 @@ export function TitlePage() {
     return (
       <div className="container-page py-16">
         <EmptyState
-          title="Игра не найдена"
-          description={error ?? 'Возможно, она ещё не попала в каталог или ссылка устарела.'}
+          title="Тайтл не найден"
+          description={error ?? 'Возможно, он ещё не попал в каталог или ссылка устарела.'}
           action={
             <Link to="/catalog" className="btn-primary">
               <ArrowLeft size={15} />
@@ -173,6 +174,11 @@ export function TitlePage() {
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
+  const genres = (game.genres ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  const category = CATEGORY_META[game.category]
   const hasRatings = game.ratings_count > 0
   const averageTone = hasRatings ? scoreTone(game.average_score) : 'text-slate-500'
   const verdict = hasRatings ? scoreLabel(game.average_score) : 'Пока без оценок'
@@ -189,11 +195,11 @@ export function TitlePage() {
       <div className="container-page relative pt-8 lg:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            to="/catalog"
+            to={categoryPath(game.category)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-white"
           >
             <ArrowLeft size={14} />
-            Каталог
+            {category.label}
           </Link>
           <button type="button" onClick={copyLink} className="btn-ghost px-3 py-1.5 text-xs">
             <Share2 size={14} />
@@ -232,14 +238,14 @@ export function TitlePage() {
 
             <div className="mt-4 rounded-xl border border-line bg-panel/70 p-4">
               <p className="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                Платформы
+                {game.category === 'game' ? 'Платформы' : 'Жанры'}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {platforms.length > 0 ? (
-                  platforms.map((platform) => (
-                    <span key={platform} className="chip">
+                {(game.category === 'game' ? platforms : genres).length > 0 ? (
+                  (game.category === 'game' ? platforms : genres).map((item) => (
+                    <span key={item} className="chip">
                       <Gamepad2 size={11} className="text-acid" />
-                      {platform}
+                      {item}
                     </span>
                   ))
                 ) : (
@@ -252,7 +258,7 @@ export function TitlePage() {
           <div className="min-w-0">
             <p className="eyebrow">
               <Calendar size={13} />
-              {game.year ?? 'Год неизвестен'} · {verdict}
+              {category.singular} · {game.year ?? 'год неизвестен'} · {verdict}
             </p>
             <h1 className="mt-4 font-display text-4xl leading-[0.95] font-black tracking-[-0.035em] text-white sm:text-5xl xl:text-6xl">
               {game.title}
@@ -315,6 +321,7 @@ export function TitlePage() {
                           <Avatar
                             name={rating.profile?.username ?? 'Игрок'}
                             src={rating.profile?.avatar_url}
+                            rankPoints={rating.profile?.rank_points}
                             size="md"
                           />
                           <div className="min-w-0 flex-1">
@@ -352,11 +359,24 @@ export function TitlePage() {
               </div>
 
               <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
-                {user ? (
+                {user && profile?.is_blocked ? (
+                  <div className="panel border-red-400/20 p-5">
+                    <span className="grid size-10 place-items-center rounded-xl border border-red-400/20 bg-red-400/10 text-red-300">
+                      <LockKeyhole size={18} />
+                    </span>
+                    <h3 className="mt-4 font-display text-lg font-bold text-white">
+                      Аккаунт заблокирован
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      Оценки и комментарии временно недоступны. Если это ошибка,
+                      свяжись с администратором сообщества.
+                    </p>
+                  </div>
+                ) : user ? (
                   <form onSubmit={handleSubmit} className="panel p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="font-display text-lg font-bold text-white">
-                        {myRating ? 'Твоя оценка' : 'Оцени игру'}
+                        {myRating ? 'Твоя оценка' : `Оцени ${category.singular.toLowerCase()}`}
                       </h3>
                       <span className="rounded-md border border-line bg-panel-2 px-2 py-1 text-[10px] font-semibold text-slate-400">
                         {profile?.username}

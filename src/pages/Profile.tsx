@@ -152,6 +152,7 @@ export function Profile() {
           <Avatar
             name={profile.username}
             src={profile.avatar_url}
+            rankPoints={profile.rank_points}
             size="xl"
             className="ring-4 ring-ink/70"
           />
@@ -164,6 +165,16 @@ export function Profile() {
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2.5">
               <RankBadge points={profile.rank_points} showPoints />
+              {profile.role === 'admin' && (
+                <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-emerald-300">
+                  Администратор
+                </span>
+              )}
+              {profile.is_blocked && (
+                <span className="rounded-full border border-red-400/25 bg-red-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-red-300">
+                  Заблокирован
+                </span>
+              )}
               <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
                 <CalendarDays size={12} />
                 с {formatDate(profile.created_at)}
@@ -172,11 +183,21 @@ export function Profile() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={openEditProfile} className="btn-secondary">
+            <button
+              type="button"
+              onClick={openEditProfile}
+              disabled={profile.is_blocked}
+              className="btn-secondary"
+            >
               <Pencil size={15} />
               Редактировать
             </button>
-            <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              disabled={profile.is_blocked}
+              className="btn-primary"
+            >
               <Plus size={16} />
               Новый топ
             </button>
@@ -290,7 +311,12 @@ export function Profile() {
               </button>
             </div>
             {tab === 'tops' && (
-              <button type="button" onClick={() => setCreateOpen(true)} className="btn-secondary">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                disabled={profile.is_blocked}
+                className="btn-secondary"
+              >
                 <Plus size={15} />
                 Создать топ
               </button>
@@ -323,7 +349,7 @@ export function Profile() {
               {ratings.length === 0 ? (
                 <EmptyState
                   title="Оценок пока нет"
-                  description="Открой каталог, найди игру по вкусу и поставь первую оценку. Это первый шаг к рангу."
+                  description="Открой каталог, найди тайтл по вкусу и поставь первую оценку. Это первый шаг к рангу."
                   icon={<Star size={24} />}
                   action={
                     <Link to="/catalog" className="btn-primary">
@@ -338,7 +364,7 @@ export function Profile() {
                     <Link to={`/titles/${rating.title_id}`} className="w-14 shrink-0 sm:w-16">
                       <Poster
                         src={rating.title?.poster_url}
-                        title={rating.title?.title ?? 'Игра'}
+                        title={rating.title?.title ?? 'Тайтл'}
                         className="aspect-[2/3] w-full rounded-lg border border-white/5"
                       />
                     </Link>
@@ -349,7 +375,7 @@ export function Profile() {
                             to={`/titles/${rating.title_id}`}
                             className="line-clamp-1 text-sm font-semibold text-white transition hover:text-acid"
                           >
-                            {rating.title?.title ?? 'Игра удалена'}
+                            {rating.title?.title ?? 'Тайтл удалён'}
                           </Link>
                           <p className="mt-0.5 text-[11px] text-slate-500">
                             {rating.title?.year ?? '—'} · {formatDate(rating.created_at)}
@@ -384,10 +410,15 @@ export function Profile() {
               {topLists.length === 0 ? (
                 <EmptyState
                   title="Топов пока нет"
-                  description="Собери список из любимых игр: расставь их по местам и покажи сообществу."
+                  description="Собери список из любимых тайтлов: расставь их по местам и покажи сообществу."
                   icon={<ListOrdered size={24} />}
                   action={
-                    <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary">
+                    <button
+                      type="button"
+                      onClick={() => setCreateOpen(true)}
+                      disabled={profile.is_blocked}
+                      className="btn-primary"
+                    >
                       <Plus size={15} />
                       Создать первый топ
                     </button>
@@ -435,6 +466,7 @@ export function Profile() {
             <Avatar
               name={username || profile.username}
               src={avatarUrl || null}
+              rankPoints={profile.rank_points}
               size="lg"
             />
             <div className="text-xs text-slate-500">
@@ -494,7 +526,7 @@ export function Profile() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Новый топ"
-        description="Выбери игры и расставь их по порядку. Позиции можно менять стрелками."
+        description="Выбери тайтлы и расставь их по порядку. Позиции можно менять стрелками."
         size="lg"
       >
         <TopListForm

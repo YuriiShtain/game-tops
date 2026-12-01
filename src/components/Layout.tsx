@@ -4,6 +4,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  ShieldAlert,
   Sparkles,
   UserRound,
   X,
@@ -18,7 +19,10 @@ import { ScrollToTop } from './ScrollToTop'
 
 const navItems = [
   { to: '/', label: 'Главная', end: true },
-  { to: '/catalog', label: 'Каталог', end: false },
+  { to: '/catalog', label: 'Игры', end: false },
+  { to: '/movies', label: 'Фильмы', end: false },
+  { to: '/series', label: 'Сериалы', end: false },
+  { to: '/anime', label: 'Аниме', end: false },
 ]
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -49,7 +53,7 @@ export function Layout() {
         <div className="container-page flex h-[70px] items-center justify-between gap-4">
           <div className="flex items-center gap-7">
             <Logo />
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Основная навигация">
+            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Основная навигация">
               {navItems.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
                   {item.label}
@@ -58,6 +62,11 @@ export function Layout() {
               {user && (
                 <NavLink to="/profile" className={navClass}>
                   Профиль
+                </NavLink>
+              )}
+              {profile?.role === 'admin' && (
+                <NavLink to="/admin" className={navClass}>
+                  Админка
                 </NavLink>
               )}
             </nav>
@@ -81,7 +90,12 @@ export function Layout() {
                   to="/profile"
                   className="group flex items-center gap-2 rounded-xl border border-line bg-panel-2/70 py-1.5 pr-3 pl-1.5 transition hover:border-slate-500/50"
                 >
-                  <Avatar name={profile.username} src={profile.avatar_url} size="sm" />
+                  <Avatar
+                    name={profile.username}
+                    src={profile.avatar_url}
+                    rankPoints={profile.rank_points}
+                    size="sm"
+                  />
                   <span className="max-w-28 truncate text-xs font-semibold text-slate-200 group-hover:text-white">
                     {profile.username}
                   </span>
@@ -111,7 +125,7 @@ export function Layout() {
 
             <button
               type="button"
-              className="btn-secondary size-9 p-0 md:hidden"
+              className="btn-secondary size-9 p-0 lg:hidden"
               onClick={() => setOpen((value) => !value)}
               aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
               aria-expanded={open}
@@ -122,7 +136,7 @@ export function Layout() {
         </div>
 
         {open && (
-          <div className="border-t border-white/[0.06] bg-ink/95 md:hidden">
+          <div className="border-t border-white/[0.06] bg-ink/95 lg:hidden">
             <div className="container-page flex flex-col gap-1 py-4">
               {navItems.map((item) => (
                 <NavLink
@@ -145,10 +159,24 @@ export function Layout() {
                     to="/profile"
                     className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300"
                   >
-                    <Avatar name={profile.username} src={profile.avatar_url} size="sm" />
+                    <Avatar
+                      name={profile.username}
+                      src={profile.avatar_url}
+                      rankPoints={profile.rank_points}
+                      size="sm"
+                    />
                     <span className="min-w-0 flex-1 truncate">{profile.username}</span>
                     <span className="text-[10px] text-slate-500">профиль</span>
                   </NavLink>
+                  {profile.role === 'admin' && (
+                    <NavLink
+                      to="/admin"
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-emerald-300"
+                    >
+                      <LayoutGrid size={17} />
+                      Админ-панель
+                    </NavLink>
+                  )}
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -175,6 +203,15 @@ export function Layout() {
         )}
       </header>
 
+      {profile?.is_blocked && (
+        <div className="border-b border-red-400/20 bg-red-500/10">
+          <div className="container-page flex items-center gap-2 py-2.5 text-xs text-red-200">
+            <ShieldAlert size={15} />
+            Аккаунт заблокирован. Оценки, комментарии и топы недоступны.
+          </div>
+        </div>
+      )}
+
       <main className="flex-1">
         <Outlet />
       </main>
@@ -184,8 +221,8 @@ export function Layout() {
           <div>
             <Logo />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-              Каталог игр, честные оценки и личные топы. Собирай коллекцию, находи
-              новое и делись вкусом с теми, кто играет так же внимательно.
+              Каталог игр, фильмов, сериалов и аниме. Честные оценки, личные топы
+              и сообщество, которое смотрит и играет так же внимательно, как ты.
             </p>
             <p className="mt-5 text-[11px] text-slate-600">
               {isDemo
@@ -201,7 +238,22 @@ export function Layout() {
             <ul className="mt-4 space-y-2.5 text-sm text-muted">
               <li>
                 <Link to="/catalog" className="transition hover:text-white">
-                  Каталог игр
+                  Игры
+                </Link>
+              </li>
+              <li>
+                <Link to="/movies" className="transition hover:text-white">
+                  Фильмы
+                </Link>
+              </li>
+              <li>
+                <Link to="/series" className="transition hover:text-white">
+                  Сериалы
+                </Link>
+              </li>
+              <li>
+                <Link to="/anime" className="transition hover:text-white">
+                  Аниме
                 </Link>
               </li>
               <li>

@@ -49,7 +49,13 @@ function hydrateTopList(db: DemoDb, listId: number): TopListWithItems | null {
   const profile = db.profiles.find((item) => item.id === list.user_id)
   return {
     ...list,
-    profile: profile ? { username: profile.username, avatar_url: profile.avatar_url } : null,
+    profile: profile
+      ? {
+          username: profile.username,
+          avatar_url: profile.avatar_url,
+          rank_points: profile.rank_points,
+        }
+      : null,
     items: db.topListItems
       .filter((item) => item.list_id === list.id)
       .sort((a, b) => a.position - b.position)
@@ -61,6 +67,7 @@ export async function getTitles(filters: TitleFilters = {}): Promise<TitlesPage>
   const db = readDemoDb()
   const {
     search = '',
+    category = 'game',
     platform = 'all',
     year = null,
     sort = 'rating',
@@ -70,6 +77,7 @@ export async function getTitles(filters: TitleFilters = {}): Promise<TitlesPage>
 
   const normalizedSearch = search.trim().toLowerCase()
   let items = db.titles.filter((title) => {
+    if (category !== 'all' && title.category !== category) return false
     if (normalizedSearch && !title.title.toLowerCase().includes(normalizedSearch)) return false
     if (platform !== 'all') {
       const platformValue = (title.platform ?? '').toLowerCase()
@@ -115,7 +123,13 @@ export async function getTitleRatings(titleId: number): Promise<RatingWithProfil
       const profile = db.profiles.find((item) => item.id === rating.user_id)
       return {
         ...rating,
-        profile: profile ? { username: profile.username, avatar_url: profile.avatar_url } : null,
+        profile: profile
+          ? {
+              username: profile.username,
+              avatar_url: profile.avatar_url,
+              rank_points: profile.rank_points,
+            }
+          : null,
       }
     })
 }
@@ -135,8 +149,12 @@ export async function saveRating(input: SaveRatingInput): Promise<Rating> {
   }
   let saved: Rating | null = null
   mutateDemoDb((db) => {
-    if (!db.profiles.some((profile) => profile.id === userId)) {
+    const profile = db.profiles.find((item) => item.id === userId)
+    if (!profile) {
       throw new Error('Профиль не найден. Войди в аккаунт ещё раз.')
+    }
+    if (profile.is_blocked) {
+      throw new Error('Аккаунт заблокирован. Действие недоступно.')
     }
     if (!db.titles.some((title) => title.id === titleId)) {
       throw new Error('Игра не найдена.')
@@ -250,8 +268,12 @@ export async function createTopList(input: CreateTopListInput): Promise<TopListW
 
   let created: TopListWithItems | null = null
   mutateDemoDb((db) => {
-    if (!db.profiles.some((profile) => profile.id === input.userId)) {
+    const profile = db.profiles.find((item) => item.id === input.userId)
+    if (!profile) {
       throw new Error('Профиль не найден.')
+    }
+    if (profile.is_blocked) {
+      throw new Error('Аккаунт заблокирован. Действие недоступно.')
     }
     const listId = Math.max(0, ...db.topLists.map((list) => list.id)) + 1
     const itemStart = Math.max(0, ...db.topListItems.map((item) => item.id)) + 1
@@ -302,6 +324,10 @@ export async function getCommunityStats(): Promise<CommunityStats> {
     titles: db.titles.length,
     ratings: db.ratings.length,
     topLists: db.topLists.filter((list) => list.is_public).length,
+    games: db.titles.filter((title) => title.category === 'game').length,
+    movies: db.titles.filter((title) => title.category === 'movie').length,
+    series: db.titles.filter((title) => title.category === 'series').length,
+    anime: db.titles.filter((title) => title.category === 'anime').length,
   }
 }
 
@@ -347,6 +373,8 @@ export async function signUpDemo(input: {
       username,
       avatar_url: null,
       rank_points: 0,
+      role: next.profiles.some((profile) => profile.role === 'admin') ? 'user' : 'admin',
+      is_blocked: false,
       created_at: new Date().toISOString(),
     })
     next.sessionUserId = id

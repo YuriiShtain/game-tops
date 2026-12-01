@@ -17,6 +17,7 @@ import { PageLoader } from '../components/PageLoader'
 import { Poster } from '../components/Poster'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../lib/api'
+import { CATEGORY_META } from '../lib/categories'
 import { formatDate, formatScore, pluralize } from '../lib/format'
 import type { TopListWithItems } from '../lib/types'
 import { useToastStore } from '../store/toastStore'
@@ -113,7 +114,7 @@ export function TopListPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow">
               <ListOrdered size={13} />
-              Топ игрока
+              Топ пользователя
             </span>
             <span className="chip">
               {list.is_public ? <Globe2 size={11} /> : <Lock size={11} />}
@@ -138,12 +139,22 @@ export function TopListPage() {
                   to="/profile"
                   className="flex items-center gap-2 text-slate-300 transition hover:text-white"
                 >
-                  <Avatar name={list.profile.username} src={list.profile.avatar_url} size="sm" />
+                  <Avatar
+                    name={list.profile.username}
+                    src={list.profile.avatar_url}
+                    rankPoints={list.profile.rank_points}
+                    size="sm"
+                  />
                   <span className="font-semibold">{list.profile.username}</span>
                 </Link>
               ) : (
                 <span className="flex items-center gap-2 text-slate-300">
-                  <Avatar name={list.profile.username} src={list.profile.avatar_url} size="sm" />
+                  <Avatar
+                    name={list.profile.username}
+                    src={list.profile.avatar_url}
+                    rankPoints={list.profile.rank_points}
+                    size="sm"
+                  />
                   <span className="font-semibold">{list.profile.username}</span>
                 </span>
               ))}
@@ -153,7 +164,7 @@ export function TopListPage() {
             </span>
             <span className="flex items-center gap-1.5">
               <ListOrdered size={12} />
-              {list.items.length} {pluralize(list.items.length, ['игра', 'игры', 'игр'])}
+              {list.items.length} {pluralize(list.items.length, ['тайтл', 'тайтла', 'тайтлов'])}
             </span>
           </div>
         </header>
@@ -162,7 +173,7 @@ export function TopListPage() {
           {list.items.length === 0 ? (
             <EmptyState
               title="В топе пока пусто"
-              description="Автор ещё не добавил игры. Загляни в каталог и собери собственный список."
+              description="Автор ещё не добавил тайтлы. Загляни в каталог и собери собственный список."
               icon={<ListOrdered size={24} />}
               action={
                 <Link to="/catalog" className="btn-primary">
@@ -192,8 +203,8 @@ export function TopListPage() {
                           {item.title.title}
                         </h2>
                         <p className="mt-1.5 text-[11px] text-slate-500">
-                          {item.title.year ?? '—'} ·{' '}
-                          {item.title.platform?.split(',')[0] ?? 'платформа не указана'}
+                          {CATEGORY_META[item.title.category].singular} ·{' '}
+                          {item.title.year ?? '—'}
                         </p>
                         <div className="mt-2 flex items-center gap-2 text-[11px]">
                           <span className="flex items-center gap-1 font-bold text-acid">
@@ -216,7 +227,7 @@ export function TopListPage() {
                       <span className="w-7 text-center font-display text-2xl font-black text-slate-700">
                         {item.position}
                       </span>
-                      Игра была удалена из каталога
+                      Тайтл был удалён из каталога
                     </div>
                   )}
                 </li>
@@ -232,7 +243,7 @@ export function TopListPage() {
             </span>
             <div>
               <p className="text-sm font-semibold text-white">Хочешь свой список?</p>
-              <p className="text-xs text-muted">Собери топ из любимых игр за пару минут.</p>
+              <p className="text-xs text-muted">Собери топ из любимых тайтлов за пару минут.</p>
             </div>
           </div>
           <Link

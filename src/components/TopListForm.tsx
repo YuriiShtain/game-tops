@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
+import { CATEGORY_META } from '../lib/categories'
 import type { Title, TopListWithItems } from '../lib/types'
 import { useToastStore } from '../store/toastStore'
 import { InlineLoader } from './PageLoader'
@@ -114,7 +115,7 @@ export function TopListForm({
           onChange={(event) => setName(event.target.value)}
           maxLength={80}
           className="input"
-          placeholder="Например: Игры, в которые я вернусь"
+          placeholder="Например: Тайтлы, к которым я вернусь"
           autoFocus
         />
       </div>
@@ -171,7 +172,7 @@ export function TopListForm({
       <div>
         <div className="flex items-end justify-between gap-3">
           <label htmlFor="top-search" className="label mb-0">
-            Добавь игры{' '}
+            Добавь тайтлы{' '}
             <span className="text-slate-600 normal-case">
               ({selected.length}/10)
             </span>
@@ -187,14 +188,14 @@ export function TopListForm({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="input pl-9"
-            placeholder="Поиск игры по названию"
+            placeholder="Поиск тайтла по названию"
           />
         </div>
 
         <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-ink/40">
           {searching ? (
             <div className="px-4">
-              <InlineLoader label="Ищем игры" />
+              <InlineLoader label="Ищем тайтлы" />
             </div>
           ) : results.length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-slate-500">
@@ -221,7 +222,7 @@ export function TopListForm({
                       {game.title}
                     </span>
                     <span className="block text-[10px] text-slate-500">
-                      {game.year ?? '—'} · {game.platform?.split(',')[0] ?? 'платформа не указана'}
+                      {CATEGORY_META[game.category].singular} · {game.year ?? '—'}
                     </span>
                   </span>
                   <span
@@ -242,7 +243,7 @@ export function TopListForm({
         <p className="label">Порядок в топе</p>
         {selected.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
-            <p className="text-xs text-slate-500">Добавь хотя бы одну игру из поиска выше.</p>
+            <p className="text-xs text-slate-500">Добавь хотя бы один тайтл из поиска выше.</p>
           </div>
         ) : (
           <ol className="space-y-2">

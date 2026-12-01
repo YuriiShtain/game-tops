@@ -553,11 +553,15 @@ export function buildDemoDb(): DemoDb {
   const titles: Title[] = seeds.map((seed, index) => ({
     id: index + 1,
     rawg_id: seed.rawgId,
+    category: 'game',
+    external_source: null,
+    external_id: null,
     title: seed.title,
     year: seed.year,
     platform: seed.platform,
     poster_url: `/posters/${seed.slug}.svg`,
     description: seed.description,
+    genres: null,
     average_score: 0,
     ratings_count: 0,
     created_at: isoDate(60 - index, 12),
@@ -608,6 +612,8 @@ export function buildDemoDb(): DemoDb {
       username: user.username,
       avatar_url: user.avatar_url,
       rank_points: userRatings.length * 2 + commentsCount,
+      role: user.id === PLAYER_ONE_ID ? 'admin' : 'user',
+      is_blocked: false,
       created_at: isoDate(120 - index * 6, 10),
     }
   })

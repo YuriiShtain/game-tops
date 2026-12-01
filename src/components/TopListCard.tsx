@@ -20,13 +20,18 @@ export function TopListCard({
         <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500">
           {showAuthor && list.profile ? (
             <span className="flex min-w-0 items-center gap-2">
-              <Avatar name={list.profile.username} src={list.profile.avatar_url} size="sm" />
+              <Avatar
+                name={list.profile.username}
+                src={list.profile.avatar_url}
+                rankPoints={list.profile.rank_points}
+                size="sm"
+              />
               <span className="truncate text-slate-300">{list.profile.username}</span>
             </span>
           ) : (
             <span className="flex items-center gap-1.5">
               <ListOrdered size={13} />
-              Топ игрока
+              Топ пользователя
             </span>
           )}
           <span className="shrink-0">{formatDate(list.created_at)}</span>
@@ -50,7 +55,7 @@ export function TopListCard({
             >
               <Poster
                 src={item.title?.poster_url}
-                title={item.title?.title ?? 'Игра'}
+                title={item.title?.title ?? 'Тайтл'}
                 className="aspect-[2/3] w-full rounded-md border border-white/5"
                 eager
               />
@@ -66,7 +71,7 @@ export function TopListCard({
         <div className="mt-auto flex items-center justify-between border-t border-line-soft pt-4 text-xs">
           <span className="flex items-center gap-1.5 text-slate-500">
             {!list.is_public && <Lock size={12} />}
-            {count} {pluralize(count, ['игра', 'игры', 'игр'])}
+            {count} {pluralize(count, ['тайтл', 'тайтла', 'тайтлов'])}
           </span>
           <span className="flex items-center gap-1 font-semibold text-slate-400 transition group-hover:text-acid">
             Смотреть

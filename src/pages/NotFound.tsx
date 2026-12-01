@@ -9,11 +9,11 @@ export function NotFound() {
           404
         </p>
         <h1 className="-mt-8 font-display text-3xl font-black text-white">
-          Эта игра не найдена
+          Этот тайтл не найден
         </h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
           Страница потерялась где-то между сохранениями. Вернись на главную или
-          загляни в каталог — там точно есть что-то интересное.
+          загляни в каталоги — там точно есть что-то интересное.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link to="/" className="btn-primary">

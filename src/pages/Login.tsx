@@ -100,8 +100,9 @@ export function Login() {
               ИМЕЕТ <span className="text-acid">ВЕС.</span>
             </h1>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-400">
-              Оценивай игры, собирай личные топы и смотри, что выбирают игроки с
-              похожим вкусом. Без рекламных алгоритмов — только оценки и аргументы.
+              Оценивай игры, фильмы, сериалы и аниме, собирай личные топы и
+              смотри, что выбирают люди с похожим вкусом. Без рекламных
+              алгоритмов — только оценки и аргументы.
             </p>
           </div>
 
@@ -131,7 +132,7 @@ export function Login() {
             </div>
 
             <div className="mt-6 flex items-center gap-4 rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur-md">
-              <Avatar name="PlayerOne" size="lg" />
+              <Avatar name="PlayerOne" rankPoints={12} size="lg" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">PlayerOne</p>
                 <p className="mt-0.5 text-xs text-slate-400">Критик · 12 очков ранга</p>
@@ -178,7 +179,7 @@ export function Login() {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {mode === 'login'
-                ? 'Войди, чтобы ставить оценки, вести топы и прокачивать ранг.'
+                ? 'Войди, чтобы оценивать игры, кино и аниме, вести топы и прокачивать ранг.'
                 : 'Пара полей — и можно собирать свою библиотеку.'}
             </p>
 

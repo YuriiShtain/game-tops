@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "import:games": "node --env-file-if-exists=.env.import scripts/import-games.js",
+    "import:media": "node --env-file-if-exists=.env.import scripts/import-media.js",
     "test:demo": "node scripts/test-demo-api.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "check:supabase": "node scripts/check-supabase.mjs"

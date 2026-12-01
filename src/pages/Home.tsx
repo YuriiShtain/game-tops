@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BookmarkPlus,
+  Film,
   Gamepad2,
   ListPlus,
   MessageSquare,
@@ -8,6 +9,7 @@ import {
   Star,
   TrendingUp,
   Trophy,
+  Tv,
   Users,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -17,6 +19,7 @@ import { Poster } from '../components/Poster'
 import { TopListCard } from '../components/TopListCard'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../lib/api'
+import { CATEGORY_META } from '../lib/categories'
 import { formatScore, pluralize } from '../lib/format'
 import type { CommunityStats, Title, TopListWithItems } from '../lib/types'
 
@@ -63,6 +66,33 @@ export function Home() {
   const sideRight = featured[2]
   const hasRatedFeatured = featured.some((game) => game.ratings_count > 0)
 
+  const categoryCards = [
+    {
+      category: 'game' as const,
+      icon: Gamepad2,
+      count: stats?.games ?? 0,
+      hint: 'От инди до AAA',
+    },
+    {
+      category: 'movie' as const,
+      icon: Film,
+      count: stats?.movies ?? 0,
+      hint: 'Кино, которое обсуждают',
+    },
+    {
+      category: 'series' as const,
+      icon: Tv,
+      count: stats?.series ?? 0,
+      hint: 'Истории длиннее вечера',
+    },
+    {
+      category: 'anime' as const,
+      icon: Sparkles,
+      count: stats?.anime ?? 0,
+      hint: 'Все жанры и эпохи',
+    },
+  ]
+
   return (
     <div>
       <section className="relative overflow-hidden">
@@ -74,7 +104,7 @@ export function Home() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="eyebrow">
                 <span className="size-1.5 rounded-full bg-acid shadow-[0_0_10px_#c7f464]" />
-                Игровая социальная сеть
+                Медиа-социальная сеть
               </span>
               <span className="text-[11px] text-slate-600">/</span>
               <span className="text-[11px] font-medium text-slate-500">без алгоритмов и рекламы</span>
@@ -89,9 +119,9 @@ export function Home() {
             </h1>
 
             <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-slate-400">
-              GameTops — это каталог игр, где ценятся не метакритики, а твой опыт.
-              Ставь оценки, пиши мысли и собирай топы, которые говорят о тебе
-              больше, чем аватарка.
+              GameTops — это каталог игр, фильмов, сериалов и аниме, где ценятся
+              не метакритики, а твой опыт. Ставь оценки, пиши мысли и собирай
+              топы, которые говорят о тебе больше, чем аватарка.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -114,7 +144,9 @@ export function Home() {
                 <p className="font-display text-2xl font-black text-white">
                   <Counter value={stats?.titles ?? 0} />
                 </p>
-                <p className="mt-1 text-[11px] tracking-wide text-slate-500 uppercase">игр в базе</p>
+                <p className="mt-1 text-[11px] tracking-wide text-slate-500 uppercase">
+                  тайтлов в базе
+                </p>
               </div>
               <div>
                 <p className="font-display text-2xl font-black text-white">
@@ -187,7 +219,7 @@ export function Home() {
 
             <div className="absolute bottom-0 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0b1119]/90 px-4 py-2 text-[11px] whitespace-nowrap text-slate-300 shadow-xl backdrop-blur-md sm:flex">
               <Users size={13} className="text-acid" />
-              Игроки уже выбирают лучшее
+              Сообщество уже выбирает лучшее
             </div>
           </div>
         </div>
@@ -210,6 +242,35 @@ export function Home() {
         </div>
       </section>
 
+      <section className="container-page pt-12">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {categoryCards.map((item) => {
+            const meta = CATEGORY_META[item.category]
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.category}
+                to={meta.path}
+                className="group relative overflow-hidden rounded-2xl border border-line bg-panel/60 p-5 transition duration-300 hover:-translate-y-1 hover:border-slate-500/50"
+              >
+                <div className="absolute -top-8 -right-8 size-28 rounded-full bg-white/[0.03] blur-xl transition group-hover:bg-acid/10" />
+                <span className="grid size-10 place-items-center rounded-xl border border-line bg-panel-2 text-acid">
+                  <Icon size={19} />
+                </span>
+                <p className="mt-4 font-display text-xl font-bold text-white">{meta.label}</p>
+                <p className="mt-1 text-xs text-muted">{item.hint}</p>
+                <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3">
+                  <span className="text-[11px] text-slate-500">
+                    {item.count} {pluralize(item.count, ['тайтл', 'тайтла', 'тайтлов'])}
+                  </span>
+                  <ArrowRight size={14} className="text-slate-600 transition group-hover:text-acid" />
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
       <section className="container-page py-16 lg:py-20">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -222,8 +283,8 @@ export function Home() {
             </h2>
             <p className="mt-2 text-sm text-muted">
               {hasRatedFeatured
-                ? 'Игры с самым высоким средним баллом.'
-                : 'Новые игры в каталоге.'}
+                ? 'Тайтлы с самым высоким средним баллом.'
+                : 'Новые тайтлы в каталоге.'}
             </p>
           </div>
           <Link
@@ -261,7 +322,7 @@ export function Home() {
             </span>
             <h3 className="mt-4 font-display text-xl font-bold text-white">Каталог пока пуст</h3>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
-              Игры ещё не загружены. Загляни чуть позже — каталог наполняется.
+              Тайтлы ещё не загружены. Загляни чуть позже — каталог наполняется.
             </p>
           </div>
         )}
@@ -283,11 +344,11 @@ export function Home() {
             </p>
             <div className="mt-3 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <h2 className="max-w-xl font-display text-3xl font-black text-white sm:text-4xl">
-                Три шага до собственной игровой полки
+                Три шага до собственной медиа-полки
               </h2>
               <p className="max-w-sm text-sm leading-relaxed text-muted">
-                Никаких сложных настроек. Только игры, оценки и люди, которым
-                интересно то же, что и тебе.
+                Никаких сложных настроек. Только игры, фильмы, сериалы, аниме
+                и люди, которым интересно то же, что и тебе.
               </p>
             </div>
 
@@ -296,20 +357,20 @@ export function Home() {
                 {
                   icon: Gamepad2,
                   number: '01',
-                  title: 'Найди игру',
-                  text: 'Фильтруй каталог по году, платформе и названию. В базе — сотни проектов от инди до AAA.',
+                  title: 'Найди тайтл',
+                  text: 'Игры, фильмы, сериалы и аниме — с поиском по названию, году и платформе.',
                 },
                 {
                   icon: MessageSquare,
                   number: '02',
                   title: 'Оцени и объясни',
-                  text: 'Поставь оценку от 1 до 10 и оставь комментарий. Средний балл формируют живые игроки.',
+                  text: 'Поставь оценку от 1 до 10 и оставь комментарий. Средний балл формирует сообщество.',
                 },
                 {
                   icon: Trophy,
                   number: '03',
                   title: 'Собери свой топ',
-                  text: 'Расставь игры по местам, сделай список публичным — и покажи сообществу свой вкус.',
+                  text: 'Расставь тайтлы по местам, сделай список публичным — и покажи сообществу свой вкус.',
                 },
               ].map((step) => (
                 <article

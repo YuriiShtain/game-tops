@@ -50,7 +50,7 @@ export function Poster({
       {src && !failed && (
         <img
           src={src}
-          alt={`Постер игры ${title}`}
+          alt={`Постер: ${title}`}
           loading={eager ? 'eager' : 'lazy'}
           className="relative size-full object-cover transition duration-500 group-hover:scale-[1.04]"
           onError={() => setFailed(true)}

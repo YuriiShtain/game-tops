@@ -43,6 +43,7 @@ export async function getTitles(filters: TitleFilters = {}): Promise<TitlesPage>
   const client = requireSupabase()
   const {
     search = '',
+    category = 'game',
     platform = 'all',
     year = null,
     sort = 'rating',
@@ -51,6 +52,7 @@ export async function getTitles(filters: TitleFilters = {}): Promise<TitlesPage>
   } = filters
 
   let query = client.from('titles').select('*', { count: 'exact' })
+  if (category !== 'all') query = query.eq('category', category)
   const normalizedSearch = cleanSearch(search)
   if (normalizedSearch) query = query.ilike('title', `%${normalizedSearch}%`)
   if (platform !== 'all') query = query.ilike('platform', `%${platformTerms[platform]}%`)
@@ -115,7 +117,7 @@ export async function getTitleRatings(titleId: number): Promise<RatingWithProfil
   const client = requireSupabase()
   const { data, error } = await client
     .from('ratings')
-    .select('*, profile:profiles(username, avatar_url)')
+    .select('*, profile:profiles(username, avatar_url, rank_points)')
     .eq('title_id', titleId)
     .order('created_at', { ascending: false })
   if (error) throw new Error(error.message)
@@ -202,7 +204,7 @@ export async function getMyTopLists(userId: string): Promise<TopListWithItems[]>
   const { data, error } = await client
     .from('top_lists')
     .select(
-      '*, profile:profiles(username, avatar_url), items:top_list_items(*, title:titles(*))',
+      '*, profile:profiles(username, avatar_url, rank_points), items:top_list_items(*, title:titles(*))',
     )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
@@ -220,7 +222,7 @@ export async function getTopList(
   const { data, error } = await client
     .from('top_lists')
     .select(
-      '*, profile:profiles(username, avatar_url), items:top_list_items(*, title:titles(*))',
+      '*, profile:profiles(username, avatar_url, rank_points), items:top_list_items(*, title:titles(*))',
     )
     .eq('id', listId)
     .maybeSingle()
@@ -233,7 +235,7 @@ export async function getPublicTopLists(limit = 6): Promise<TopListWithItems[]> 
   const { data, error } = await client
     .from('top_lists')
     .select(
-      '*, profile:profiles(username, avatar_url), items:top_list_items(*, title:titles(*))',
+      '*, profile:profiles(username, avatar_url, rank_points), items:top_list_items(*, title:titles(*))',
     )
     .eq('is_public', true)
     .order('created_at', { ascending: false })
@@ -285,17 +287,29 @@ export async function getTitleOptions(search: string, limit = 8): Promise<Title[
 
 export async function getCommunityStats(): Promise<CommunityStats> {
   const client = requireSupabase()
-  const [titles, ratings, topLists] = await Promise.all([
+  const [titles, ratings, topLists, games, movies, series, anime] = await Promise.all([
     client.from('titles').select('*', { count: 'exact', head: true }),
     client.from('ratings').select('*', { count: 'exact', head: true }),
     client.from('top_lists').select('*', { count: 'exact', head: true }).eq('is_public', true),
+    client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'game'),
+    client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'movie'),
+    client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'series'),
+    client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'anime'),
   ])
   if (titles.error) throw new Error(titles.error.message)
   if (ratings.error) throw new Error(ratings.error.message)
   if (topLists.error) throw new Error(topLists.error.message)
+  if (games.error) throw new Error(games.error.message)
+  if (movies.error) throw new Error(movies.error.message)
+  if (series.error) throw new Error(series.error.message)
+  if (anime.error) throw new Error(anime.error.message)
   return {
     titles: titles.count ?? 0,
     ratings: ratings.count ?? 0,
     topLists: topLists.count ?? 0,
+    games: games.count ?? 0,
+    movies: movies.count ?? 0,
+    series: series.count ?? 0,
+    anime: anime.count ?? 0,
   }
 }

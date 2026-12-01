@@ -1,23 +1,33 @@
+import type { Category, CategoryFilter } from './categories'
+
 export type PlatformFilter = 'all' | 'pc' | 'playstation' | 'xbox' | 'nintendo'
 
 export type CatalogSort = 'rating' | 'year' | 'title'
+
+export type UserRole = 'user' | 'admin'
 
 export interface Profile {
   id: string
   username: string
   avatar_url: string | null
   rank_points: number
+  role: UserRole
+  is_blocked: boolean
   created_at: string
 }
 
 export interface Title {
   id: number
   rawg_id: number | null
+  category: Category
+  external_source: string | null
+  external_id: string | null
   title: string
   year: number | null
   platform: string | null
   poster_url: string | null
   description: string | null
+  genres: string | null
   average_score: number
   ratings_count: number
   created_at: string
@@ -33,8 +43,13 @@ export interface Rating {
   updated_at?: string
 }
 
+export type ProfileSummary = Pick<
+  Profile,
+  'username' | 'avatar_url' | 'rank_points'
+>
+
 export interface RatingWithProfile extends Rating {
-  profile: Pick<Profile, 'username' | 'avatar_url'> | null
+  profile: ProfileSummary | null
 }
 
 export interface RatingWithTitle extends Rating {
@@ -63,7 +78,7 @@ export interface TopListItemWithTitle extends TopListItem {
 
 export interface TopListWithItems extends TopList {
   items: TopListItemWithTitle[]
-  profile?: Pick<Profile, 'username' | 'avatar_url'> | null
+  profile?: ProfileSummary | null
 }
 
 export interface TitlesPage {
@@ -75,10 +90,15 @@ export interface CommunityStats {
   titles: number
   ratings: number
   topLists: number
+  games: number
+  movies: number
+  series: number
+  anime: number
 }
 
 export interface TitleFilters {
   search?: string
+  category?: CategoryFilter
   platform?: PlatformFilter
   year?: number | null
   sort?: CatalogSort

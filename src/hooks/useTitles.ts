@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
+import type { Category } from '../lib/categories'
 import type { Title } from '../lib/types'
 import { useCatalogStore } from '../store/catalogStore'
 
 const PAGE_SIZE = 24
 
-export function useTitles() {
+export function useTitles(category: Category) {
   const search = useCatalogStore((state) => state.search)
   const platform = useCatalogStore((state) => state.platform)
   const year = useCatalogStore((state) => state.year)
@@ -31,7 +32,8 @@ export function useTitles() {
     api
       .getTitles({
         search: debouncedSearch,
-        platform,
+        category,
+        platform: category === 'game' ? platform : 'all',
         year,
         sort,
         page,
@@ -55,7 +57,7 @@ export function useTitles() {
     return () => {
       cancelled = true
     }
-  }, [debouncedSearch, platform, year, sort, page])
+  }, [category, debouncedSearch, platform, year, sort, page])
 
   return {
     items,
