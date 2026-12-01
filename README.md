@@ -329,6 +329,7 @@ build command `npm run build`, publish directory `dist`.
 | `npm run test:demo` | проверка демо-API без браузера |
 | `npm run test:smoke` | Playwright smoke-тест (нужен запущенный `npm run dev`) |
 | `npm run check:supabase` | проверка таблиц и настроек Auth в живом Supabase |
+| `npm run check:expansion` | проверка, что медиа/админ-миграция применена |
 
 `test:smoke` использует `playwright-core` и системный Chrome. Если Chrome
 установлен в другом месте, задай `CHROME_PATH`. Скриншоты складываются в
