@@ -128,7 +128,7 @@ export async function listTitlesForAdmin(
   search = '',
 ): Promise<Title[]> {
   const client = requireSupabase()
-  let query = client.from('titles').select('*').order('created_at', { ascending: false }).limit(200)
+  let query = client.from('titles').select('*').order('created_at', { ascending: false }).limit(1000)
   if (category !== 'all') query = query.eq('category', category)
   const term = search.trim().replace(/[%_,]/g, ' ')
   if (term) query = query.ilike('title', `%${term}%`)
