@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { Crown, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -7,8 +7,8 @@ import { Avatar } from './Avatar'
 import { Modal } from './Modal'
 import { ProBadge } from './ProBadge'
 
-function hourlySeed(): number {
-  return Math.floor(Date.now() / 3_600_000)
+function twoHourlySeed(): number {
+  return Math.floor(Date.now() / 7_200_000)
 }
 
 function hash(value: string, seed: number): number {
@@ -21,19 +21,24 @@ function hash(value: string, seed: number): number {
 }
 
 export function RandomUsers() {
-  const [seed, setSeed] = useState(hourlySeed)
+  const [seed, setSeed] = useState(twoHourlySeed)
   const [users, setUsers] = useState<PublicUser[]>([])
+  const [proUsers, setProUsers] = useState<PublicUser[]>([])
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    api
-      .getTopUsers()
-      .then((next) => {
-        if (!cancelled) setUsers(next)
+    Promise.all([api.getTopUsers(), api.getProUsers()])
+      .then(([nextUsers, nextProUsers]) => {
+        if (cancelled) return
+        setUsers(nextUsers)
+        setProUsers(nextProUsers)
       })
       .catch(() => {
-        if (!cancelled) setUsers([])
+        if (!cancelled) {
+          setUsers([])
+          setProUsers([])
+        }
       })
     return () => {
       cancelled = true
@@ -43,17 +48,26 @@ export function RandomUsers() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       setSeed((current) => {
-        const next = hourlySeed()
+        const next = twoHourlySeed()
         return next === current ? current : next
       })
     }, 60_000)
     return () => window.clearInterval(timer)
   }, [])
 
-  const selected = [...users]
+  const proSelected = [...proUsers]
+    .sort((a, b) => hash(a.id, seed) - hash(b.id, seed))
+    .slice(0, 3)
+  const proIds = new Set(proSelected.map((user) => user.id))
+  const regularSelected = users
+    .filter((user) => !proIds.has(user.id))
     .sort((a, b) => hash(a.id, seed) - hash(b.id, seed))
     .slice(0, 25)
-  const preview = selected.slice(0, 8)
+  const proSlots: Array<PublicUser | null> = Array.from(
+    { length: 3 },
+    (_, index) => proSelected[index] ?? null,
+  )
+  const preview = [...regularSelected.slice(0, 5), ...proSelected]
 
   return (
     <>
@@ -67,7 +81,8 @@ export function RandomUsers() {
                 Рандомные пользователи
               </p>
               <p className="mt-2 text-xs text-muted">
-                Активные участники с тремя и более топами. Подборка обновляется каждый час.
+                25 мест для пользователей с тремя и более топами и 3 места для PRO. Подборка
+                обновляется каждые 2 часа.
               </p>
             </div>
             <button
@@ -98,12 +113,14 @@ export function RandomUsers() {
                   <span className="max-w-28 truncate text-xs text-slate-300 group-hover:text-white">
                     {user.username}
                   </span>
+                  {user.is_pro && <ProBadge />}
                 </button>
               ))}
             </div>
           ) : (
             <p className="mt-5 rounded-xl border border-dashed border-line px-4 py-4 text-xs text-slate-500">
-              Пока нет пользователей с тремя топами. Создай три топа — и ты попадёшь в подборку.
+              Пока нет пользователей с тремя топами и активных PRO. Создай три топа или получи
+              PRO — и ты попадёшь в подборку.
             </p>
           )}
         </div>
@@ -111,10 +128,11 @@ export function RandomUsers() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Рандомные пользователи">
         <p className="-mt-2 mb-4 text-sm text-slate-400">
-          Топ 25 пользователей, сделавших 3 и более топа. Список меняется каждый час.
+          Топ 25 пользователей, сделавших 3 и более топа, плюс 3 дополнительных места для
+          пользователей с PRO. Список меняется каждые 2 часа.
         </p>
         <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
-          {selected.map((user, index) => (
+          {regularSelected.map((user, index) => (
             <Link
               key={user.id}
               to={`/users/${user.id}`}
@@ -143,9 +161,63 @@ export function RandomUsers() {
               <span className="text-slate-600">→</span>
             </Link>
           ))}
-          {selected.length === 0 && (
+
+          <div className="flex items-center gap-2 pt-3 pb-1 text-[10px] font-bold tracking-[0.16em] text-violet-300/80 uppercase">
+            <Crown size={12} />
+            PRO-места
+          </div>
+
+          {proSlots.map((user, index) =>
+            user ? (
+              <Link
+                key={user.id}
+                to={`/users/${user.id}`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-500/[0.04] px-3 py-2.5 transition hover:border-violet-400/40"
+              >
+                <span className="w-5 text-center text-[10px] font-bold text-violet-400/70">
+                  {regularSelected.length + index + 1}
+                </span>
+                <Avatar
+                  name={user.username}
+                  src={user.avatar_url}
+                  rankPoints={user.rank_points}
+                  size="md"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                    {user.username}
+                    <ProBadge />
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {user.top_count} {user.top_count === 1 ? 'топ' : 'топов'} ·{' '}
+                    {user.rank_points} очков
+                  </span>
+                </span>
+                <span className="text-slate-600">→</span>
+              </Link>
+            ) : (
+              <Link
+                key={`pro-slot-${index}`}
+                to="/pro"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-xl border border-dashed border-violet-400/20 bg-violet-500/[0.02] px-3 py-2.5 text-xs text-violet-300/60 transition hover:border-violet-400/40 hover:text-violet-200"
+              >
+                <span className="w-5 text-center text-[10px] font-bold text-violet-400/50">
+                  {regularSelected.length + index + 1}
+                </span>
+                <span className="grid size-9 place-items-center rounded-full border border-violet-400/20 bg-violet-500/10">
+                  <Crown size={14} />
+                </span>
+                <span className="flex-1">Свободное PRO-место</span>
+                <span>Занять →</span>
+              </Link>
+            ),
+          )}
+
+          {regularSelected.length === 0 && proSelected.length === 0 && (
             <p className="py-8 text-center text-sm text-slate-500">
-              Пока никто не набрал три топа.
+              Пока никто не набрал три топа и нет активных PRO.
             </p>
           )}
         </div>

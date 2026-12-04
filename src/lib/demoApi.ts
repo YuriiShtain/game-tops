@@ -338,6 +338,22 @@ export async function getTopUsers(): Promise<PublicUser[]> {
     .sort((a, b) => b.top_count - a.top_count)
 }
 
+export async function getProUsers(): Promise<PublicUser[]> {
+  const db = readDemoDb()
+  return db.profiles
+    .filter((profile) => profile.is_pro)
+    .map((profile) => ({
+      id: profile.id,
+      username: profile.username,
+      avatar_url: profile.avatar_url,
+      rank_points: profile.rank_points,
+      is_pro: profile.is_pro,
+      top_count: db.topLists.filter((list) => list.user_id === profile.id).length,
+      created_at: profile.created_at,
+    }))
+    .sort((a, b) => b.top_count - a.top_count)
+}
+
 export async function getPublicProfile(userId: string): Promise<Profile | null> {
   return readDemoDb().profiles.find((profile) => profile.id === userId) ?? null
 }

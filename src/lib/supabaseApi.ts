@@ -285,6 +285,17 @@ export async function getTopUsers(): Promise<PublicUser[]> {
   return (data ?? []) as PublicUser[]
 }
 
+export async function getProUsers(): Promise<PublicUser[]> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('top_user_stats')
+    .select('*')
+    .eq('is_pro', true)
+    .order('top_count', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as PublicUser[]
+}
+
 export async function getPublicProfile(userId: string): Promise<Profile | null> {
   const client = requireSupabase()
   const { data, error } = await client
