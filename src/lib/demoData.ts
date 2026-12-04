@@ -614,6 +614,8 @@ export function buildDemoDb(): DemoDb {
       rank_points: userRatings.length * 2 + commentsCount,
       role: user.id === PLAYER_ONE_ID ? 'admin' : 'user',
       is_blocked: false,
+      is_pro: user.id === '22222222-2222-4222-8222-222222222222',
+      pro_since: user.id === '22222222-2222-4222-8222-222222222222' ? isoDate(40, 12) : null,
       created_at: isoDate(120 - index * 6, 10),
     }
   })

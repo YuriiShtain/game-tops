@@ -19,6 +19,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Modal } from '../components/Modal'
 import { PageLoader } from '../components/PageLoader'
 import { Poster } from '../components/Poster'
+import { ProBadge } from '../components/ProBadge'
 import { RankBadge } from '../components/RankBadge'
 import { TopListCard } from '../components/TopListCard'
 import { TopListForm } from '../components/TopListForm'
@@ -165,6 +166,7 @@ export function Profile() {
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2.5">
               <RankBadge points={profile.rank_points} showPoints />
+              {profile.is_pro && <ProBadge label="PRO активен" />}
               {profile.role === 'admin' && (
                 <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-emerald-300">
                   Администратор

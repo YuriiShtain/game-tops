@@ -3,6 +3,7 @@ import { validateOptionalUrl } from './validation'
 import type { Category } from './categories'
 import type {
   Profile,
+  ProPageContent,
   Rating,
   Title,
   TopListItemWithTitle,
@@ -18,6 +19,7 @@ export interface AdminStats {
   movies: number
   series: number
   anime: number
+  animations: number
   ratings: number
   topLists: number
 }
@@ -79,6 +81,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     movies,
     series,
     anime,
+    animations,
     ratings,
     topLists,
   ] = await Promise.all([
@@ -90,6 +93,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     count('titles', [['category', 'movie']]),
     count('titles', [['category', 'series']]),
     count('titles', [['category', 'anime']]),
+    count('titles', [['category', 'animation']]),
     count('ratings'),
     count('top_lists'),
   ])
@@ -102,6 +106,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     movies,
     series,
     anime,
+    animations,
     ratings,
     topLists,
   }
@@ -132,6 +137,51 @@ export async function setUserRole(userId: string, role: 'user' | 'admin'): Promi
     p_user_id: userId,
     p_role: role,
   })
+  if (error) throw new Error(error.message)
+}
+
+export async function setUserPro(userId: string, isPro: boolean): Promise<void> {
+  const client = requireSupabase()
+  const { error } = await client.rpc('admin_set_user_pro', {
+    p_user_id: userId,
+    p_is_pro: isPro,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function getProPageAdmin(): Promise<ProPageContent | null> {
+  const client = requireSupabase()
+  const { data, error } = await client.from('pro_page').select('*').eq('id', 1).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as ProPageContent | null) ?? null
+}
+
+export async function saveProPage(input: {
+  title: string
+  subtitle: string
+  description: string
+  benefits: string
+  price: string
+  paymentUrl: string
+  isActive: boolean
+}): Promise<void> {
+  const client = requireSupabase()
+  validateOptionalUrl(input.paymentUrl, 'Ссылка на оплату')
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError) throw new Error(userError.message)
+  const { error } = await client
+    .from('pro_page')
+    .update({
+      title: input.title.trim(),
+      subtitle: input.subtitle.trim(),
+      description: input.description.trim(),
+      benefits: input.benefits.trim(),
+      price: input.price.trim(),
+      payment_url: input.paymentUrl.trim() || null,
+      is_active: input.isActive,
+      updated_by: userData.user?.id ?? null,
+    })
+    .eq('id', 1)
   if (error) throw new Error(error.message)
 }
 

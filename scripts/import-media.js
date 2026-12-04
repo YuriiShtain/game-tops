@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Import movies, series and anime into Supabase.
+ * Import movies, series, anime and full-length animation into Supabase.
  *
  * Usage:
  *   npm run import:media
  *   npm run import:media -- movies
- *   npm run import:media -- series anime
+ *   npm run import:media -- series anime animation
  *
  * Sources (no extra API key):
- *   - Cinemeta (Stremio metadata) for movies and series;
+ *   - Cinemeta (Stremio metadata) for movies, series and animation;
  *   - AniList GraphQL for anime.
  *
  * Requires the media/admin migration and SUPABASE_SERVICE_ROLE_KEY in .env.import.
@@ -22,7 +22,7 @@ const limit = Math.max(1, Math.min(500, Number(process.env.MEDIA_LIMIT ?? 50)))
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run') || process.env.DRY_RUN === '1'
 const requested = args.filter((arg) => !arg.startsWith('--'))
-const targets = requested.length > 0 ? requested : ['movies', 'series', 'anime']
+const targets = requested.length > 0 ? requested : ['movies', 'series', 'anime', 'animation']
 
 if (!supabaseUrl || (!serviceRoleKey && !dryRun)) {
   console.error(
@@ -161,6 +161,27 @@ const ANILIST_QUERY = `
   }
 `
 
+async function importAnimation() {
+  const data = await fetchJson(
+    'https://v3-cinemeta.strem.io/catalog/movie/top/genre=Animation.json',
+  )
+  const rows = (Array.isArray(data.metas) ? data.metas : [])
+    .filter((meta) => {
+      const runtime = Number.parseInt(String(meta.runtime ?? ''), 10)
+      return (
+        meta?.name &&
+        (meta.imdb_id || meta.id) &&
+        Number.isFinite(runtime) &&
+        runtime >= 60 &&
+        (meta.genres ?? []).includes('Animation')
+      )
+    })
+    .slice(0, limit)
+    .map((meta) => cinemetaTitle(meta, 'animation'))
+  console.log(`animation: получено ${rows.length} из Cinemeta`)
+  return rows
+}
+
 async function importAnime() {
   const rows = []
   const perPage = 50
@@ -202,7 +223,7 @@ async function save(rows) {
     const batch = rows.slice(index, index + 50)
     const { error } = await supabase
       .from('titles')
-      .upsert(batch, { onConflict: 'external_source,external_id' })
+      .upsert(batch, { onConflict: 'category,external_source,external_id' })
     if (error) {
       console.error(
         'Ошибка записи. Проверь, что SQL-миграция media/admin применена:',
@@ -228,6 +249,9 @@ async function main() {
   }
   if (targets.includes('anime')) {
     rows.push(...(await importAnime()))
+  }
+  if (targets.includes('animation')) {
+    rows.push(...(await importAnimation()))
   }
 
   if (dryRun) {

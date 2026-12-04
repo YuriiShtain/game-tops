@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Clapperboard,
   Film,
   Gamepad2,
   RotateCcw,
@@ -35,6 +36,7 @@ const categoryIcons: Record<Category, LucideIcon> = {
   movie: Film,
   series: Tv,
   anime: Sparkles,
+  animation: Clapperboard,
 }
 
 const categoryForms: Record<Category, [string, string, string]> = {
@@ -42,6 +44,7 @@ const categoryForms: Record<Category, [string, string, string]> = {
   movie: ['фильм', 'фильма', 'фильмов'],
   series: ['сериал', 'сериала', 'сериалов'],
   anime: ['аниме', 'аниме', 'аниме'],
+  animation: ['мультфильм', 'мультфильма', 'мультфильмов'],
 }
 
 const currentYear = new Date().getFullYear()

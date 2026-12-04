@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BookmarkPlus,
+  Clapperboard,
   Film,
   Gamepad2,
   ListPlus,
@@ -16,6 +17,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GameCard } from '../components/GameCard'
 import { Poster } from '../components/Poster'
+import { RandomUsers } from '../components/RandomUsers'
 import { TopListCard } from '../components/TopListCard'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../lib/api'
@@ -90,6 +92,12 @@ export function Home() {
       icon: Sparkles,
       count: stats?.anime ?? 0,
       hint: 'Все жанры и эпохи',
+    },
+    {
+      category: 'animation' as const,
+      icon: Clapperboard,
+      count: stats?.animations ?? 0,
+      hint: 'Полнометражная анимация',
     },
   ]
 
@@ -243,7 +251,7 @@ export function Home() {
       </section>
 
       <section className="container-page pt-12">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {categoryCards.map((item) => {
             const meta = CATEGORY_META[item.category]
             const Icon = item.icon
@@ -270,6 +278,8 @@ export function Home() {
           })}
         </div>
       </section>
+
+      <RandomUsers />
 
       <section className="container-page py-16 lg:py-20">
         <div className="flex items-end justify-between gap-4">

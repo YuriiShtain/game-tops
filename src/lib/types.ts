@@ -13,6 +13,8 @@ export interface Profile {
   rank_points: number
   role: UserRole
   is_blocked: boolean
+  is_pro: boolean
+  pro_since: string | null
   created_at: string
 }
 
@@ -94,6 +96,29 @@ export interface CommunityStats {
   movies: number
   series: number
   anime: number
+  animations: number
+}
+
+export interface PublicUser {
+  id: string
+  username: string
+  avatar_url: string | null
+  rank_points: number
+  is_pro: boolean
+  top_count: number
+  created_at: string
+}
+
+export interface ProPageContent {
+  id: number
+  title: string
+  subtitle: string
+  description: string
+  benefits: string
+  price: string
+  payment_url: string | null
+  is_active: boolean
+  updated_at: string
 }
 
 export interface TitleFilters {

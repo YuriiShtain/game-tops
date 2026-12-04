@@ -5,6 +5,8 @@ import type {
   CreateTopListInput,
   PlatformFilter,
   Profile,
+  ProPageContent,
+  PublicUser,
   Rating,
   RatingWithProfile,
   RatingWithTitle,
@@ -272,6 +274,51 @@ export async function deleteTopList(listId: number, userId: string): Promise<voi
   if (error) throw new Error(error.message)
 }
 
+export async function getTopUsers(): Promise<PublicUser[]> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('top_user_stats')
+    .select('*')
+    .gte('top_count', 3)
+    .order('top_count', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as PublicUser[]
+}
+
+export async function getPublicProfile(userId: string): Promise<Profile | null> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as Profile | null) ?? null
+}
+
+export async function getPublicTopListsByUser(userId: string): Promise<TopListWithItems[]> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('top_lists')
+    .select(
+      '*, profile:profiles(username, avatar_url, rank_points), items:top_list_items(*, title:titles(*))',
+    )
+    .eq('user_id', userId)
+    .eq('is_public', true)
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? [])
+    .map(normalizeTopList)
+    .filter((list): list is TopListWithItems => Boolean(list))
+}
+
+export async function getProPage(): Promise<ProPageContent | null> {
+  const client = requireSupabase()
+  const { data, error } = await client.from('pro_page').select('*').eq('id', 1).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as ProPageContent | null) ?? null
+}
+
 export async function getTitleOptions(search: string, limit = 8): Promise<Title[]> {
   const client = requireSupabase()
   let query = client
@@ -289,7 +336,7 @@ export async function getTitleOptions(search: string, limit = 8): Promise<Title[
 
 export async function getCommunityStats(): Promise<CommunityStats> {
   const client = requireSupabase()
-  const [titles, ratings, topLists, games, movies, series, anime] = await Promise.all([
+  const [titles, ratings, topLists, games, movies, series, anime, animations] = await Promise.all([
     client.from('titles').select('*', { count: 'exact', head: true }),
     client.from('ratings').select('*', { count: 'exact', head: true }),
     client.from('top_lists').select('*', { count: 'exact', head: true }).eq('is_public', true),
@@ -297,6 +344,7 @@ export async function getCommunityStats(): Promise<CommunityStats> {
     client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'movie'),
     client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'series'),
     client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'anime'),
+    client.from('titles').select('*', { count: 'exact', head: true }).eq('category', 'animation'),
   ])
   if (titles.error) throw new Error(titles.error.message)
   if (ratings.error) throw new Error(ratings.error.message)
@@ -305,6 +353,7 @@ export async function getCommunityStats(): Promise<CommunityStats> {
   if (movies.error) throw new Error(movies.error.message)
   if (series.error) throw new Error(series.error.message)
   if (anime.error) throw new Error(anime.error.message)
+  if (animations.error) throw new Error(animations.error.message)
   return {
     titles: titles.count ?? 0,
     ratings: ratings.count ?? 0,
@@ -313,5 +362,6 @@ export async function getCommunityStats(): Promise<CommunityStats> {
     movies: movies.count ?? 0,
     series: series.count ?? 0,
     anime: anime.count ?? 0,
+    animations: animations.count ?? 0,
   }
 }

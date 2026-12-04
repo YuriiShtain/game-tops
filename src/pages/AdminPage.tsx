@@ -2,6 +2,9 @@ import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  Clapperboard,
+  Crown,
+  ExternalLink,
   Film,
   Gamepad2,
   LayoutDashboard,
@@ -30,32 +33,37 @@ import {
   deleteTitle,
   deleteTopListAsAdmin,
   getAdminStats,
+  getProPageAdmin,
   listAuditLog,
   listRatingsForAdmin,
   listTitlesForAdmin,
   listTopListsForAdmin,
   listUsers,
+  saveProPage,
   saveTitle,
   setTopListVisibility,
   setUserBlocked,
+  setUserPro,
   setUserRole,
   type AdminAuditLog,
   type AdminRating,
   type AdminStats,
   type AdminTitleInput,
 } from '../lib/adminApi'
+import type { ProPageContent } from '../lib/types'
 import { CATEGORY_META, CATEGORY_ORDER, type Category } from '../lib/categories'
 import { formatDate, formatScore, pluralize } from '../lib/format'
 import type { Profile, Title, TopListWithItems } from '../lib/types'
 import { useToastStore } from '../store/toastStore'
 
-type Tab = 'overview' | 'users' | 'content' | 'ratings' | 'tops'
+type Tab = 'overview' | 'users' | 'content' | 'ratings' | 'tops' | 'pro'
 
 const categoryIcons: Record<Category, LucideIcon> = {
   game: Gamepad2,
   movie: Film,
   series: Tv,
   anime: Sparkles,
+  animation: Clapperboard,
 }
 
 const emptyTitleForm: AdminTitleInput = {
@@ -74,6 +82,7 @@ const tabs: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
   { id: 'content', label: 'Контент', icon: Film },
   { id: 'ratings', label: 'Оценки', icon: Star },
   { id: 'tops', label: 'Топы', icon: ListOrdered },
+  { id: 'pro', label: 'PRO', icon: Crown },
 ]
 
 export function AdminPage() {
@@ -102,18 +111,42 @@ function AdminPageInner() {
   const [ratings, setRatings] = useState<AdminRating[]>([])
   const [tops, setTops] = useState<TopListWithItems[]>([])
   const [audit, setAudit] = useState<AdminAuditLog[]>([])
+  const [proPage, setProPage] = useState<ProPageContent | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [userQuery, setUserQuery] = useState('')
   const [contentQuery, setContentQuery] = useState('')
   const [contentCategory, setContentCategory] = useState<Category | 'all'>('all')
   const [editor, setEditor] = useState<AdminTitleInput | null>(null)
+  const [proForm, setProForm] = useState({
+    title: '',
+    subtitle: '',
+    description: '',
+    benefits: '',
+    price: '',
+    paymentUrl: '',
+    isActive: true,
+  })
+  const [proSaving, setProSaving] = useState(false)
+
+  useEffect(() => {
+    if (!proPage) return
+    setProForm({
+      title: proPage.title,
+      subtitle: proPage.subtitle,
+      description: proPage.description,
+      benefits: proPage.benefits,
+      price: proPage.price,
+      paymentUrl: proPage.payment_url ?? '',
+      isActive: proPage.is_active,
+    })
+  }, [proPage])
 
   const loadAll = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [nextStats, nextUsers, nextTitles, nextRatings, nextTops, nextAudit] =
+      const [nextStats, nextUsers, nextTitles, nextRatings, nextTops, nextAudit, nextPro] =
         await Promise.all([
           getAdminStats(),
           listUsers(),
@@ -122,6 +155,7 @@ function AdminPageInner() {
           listTopListsForAdmin(),
           // The audit table is optional until the security migration is applied.
           listAuditLog().catch(() => [] as AdminAuditLog[]),
+          getProPageAdmin().catch(() => null),
         ])
       setStats(nextStats)
       setUsers(nextUsers)
@@ -129,6 +163,7 @@ function AdminPageInner() {
       setRatings(nextRatings)
       setTops(nextTops)
       setAudit(nextAudit)
+      setProPage(nextPro)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить админ-панель.')
     } finally {
@@ -243,6 +278,30 @@ function AdminPageInner() {
     return entry.action
   }
 
+  async function handleTogglePro(user: Profile) {
+    try {
+      await setUserPro(user.id, !user.is_pro)
+      pushToast(user.is_pro ? 'PRO снят' : 'PRO выдан')
+      await loadAll()
+    } catch (reason) {
+      pushToast(reason instanceof Error ? reason.message : 'Не удалось изменить PRO.', 'error')
+    }
+  }
+
+  async function handleSavePro(event: FormEvent) {
+    event.preventDefault()
+    setProSaving(true)
+    try {
+      await saveProPage(proForm)
+      pushToast('Страница PRO сохранена')
+      await loadAll()
+    } catch (reason) {
+      pushToast(reason instanceof Error ? reason.message : 'Не удалось сохранить PRO.', 'error')
+    } finally {
+      setProSaving(false)
+    }
+  }
+
   async function handleSaveTitle(input: AdminTitleInput) {
     try {
       await saveTitle(input)
@@ -324,14 +383,14 @@ function AdminPageInner() {
               <div className="mt-4 space-y-3">
                 {CATEGORY_ORDER.map((category) => {
                   const Icon = categoryIcons[category]
-                  const value =
-                    category === 'game'
-                      ? stats?.games
-                      : category === 'movie'
-                        ? stats?.movies
-                        : category === 'series'
-                          ? stats?.series
-                          : stats?.anime
+                  const counts: Record<Category, number | undefined> = {
+                    game: stats?.games,
+                    movie: stats?.movies,
+                    series: stats?.series,
+                    anime: stats?.anime,
+                    animation: stats?.animations,
+                  }
+                  const value = counts[category]
                   const total = stats?.titles || 1
                   return (
                     <div key={category}>
@@ -473,7 +532,14 @@ function AdminPageInner() {
                           size="md"
                         />
                         <div>
-                          <p className="font-semibold text-white">{item.username}</p>
+                          <p className="flex items-center gap-2 font-semibold text-white">
+                            {item.username}
+                            {item.is_pro && (
+                              <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-violet-300">
+                                PRO
+                              </span>
+                            )}
+                          </p>
                           <p className="text-[10px] text-slate-600">
                             {item.id.slice(0, 8)}… {item.is_blocked && '· заблокирован'}
                           </p>
@@ -500,7 +566,19 @@ function AdminPageInner() {
                       </select>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleTogglePro(item)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                            item.is_pro
+                              ? 'border-violet-400/30 bg-violet-400/10 text-violet-200'
+                              : 'border-line bg-white/[0.03] text-slate-400 hover:text-violet-200'
+                          }`}
+                        >
+                          <Crown size={13} />
+                          {item.is_pro ? 'Снять PRO' : 'Выдать PRO'}
+                        </button>
                         <button
                           type="button"
                           disabled={item.id === profile?.id}
@@ -680,6 +758,112 @@ function AdminPageInner() {
               <div className="panel p-8 text-center text-sm text-slate-500">Оценок пока нет.</div>
             )}
           </div>
+        </section>
+      )}
+
+      {tab === 'pro' && (
+        <section className="mt-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-xl font-bold text-white">
+                <Crown size={20} className="text-violet-300" />
+                Страница PRO
+              </h2>
+              <p className="text-xs text-muted">
+                Всё, что здесь написано, увидят посетители на странице /pro.
+              </p>
+            </div>
+            <a
+              href="/pro"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-400/25 bg-violet-400/10 px-4 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-400/15"
+            >
+              Открыть страницу <ExternalLink size={14} />
+            </a>
+          </div>
+
+          <form onSubmit={(event) => void handleSavePro(event)} className="panel mt-4 p-5">
+            <div className="grid gap-4 lg:grid-cols-2">
+              <label className="block">
+                <span className="label">Заголовок</span>
+                <input
+                  value={proForm.title}
+                  onChange={(event) => setProForm({ ...proForm, title: event.target.value })}
+                  className="input mt-1.5"
+                  required
+                />
+              </label>
+              <label className="block">
+                <span className="label">Подзаголовок</span>
+                <input
+                  value={proForm.subtitle}
+                  onChange={(event) => setProForm({ ...proForm, subtitle: event.target.value })}
+                  className="input mt-1.5"
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 block">
+              <span className="label">Описание</span>
+              <textarea
+                value={proForm.description}
+                onChange={(event) => setProForm({ ...proForm, description: event.target.value })}
+                className="input mt-1.5 min-h-24 resize-y"
+              />
+            </label>
+
+            <label className="mt-4 block">
+              <span className="label">Что входит в PRO — по одному пункту на строку</span>
+              <textarea
+                value={proForm.benefits}
+                onChange={(event) => setProForm({ ...proForm, benefits: event.target.value })}
+                className="input mt-1.5 min-h-36 resize-y font-mono text-xs"
+                placeholder={'• Значок PRO в профиле\n• Доступ к новым разделам'}
+              />
+            </label>
+
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <label className="block">
+                <span className="label">Цена / условия</span>
+                <input
+                  value={proForm.price}
+                  onChange={(event) => setProForm({ ...proForm, price: event.target.value })}
+                  className="input mt-1.5"
+                  placeholder="Например: 299 ₽ / месяц"
+                />
+              </label>
+              <label className="block">
+                <span className="label">Ссылка на оплату</span>
+                <input
+                  type="url"
+                  value={proForm.paymentUrl}
+                  onChange={(event) => setProForm({ ...proForm, paymentUrl: event.target.value })}
+                  className="input mt-1.5"
+                  placeholder="https://boosty.to/..."
+                />
+              </label>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={proForm.isActive}
+                  onChange={(event) => setProForm({ ...proForm, isActive: event.target.checked })}
+                  className="size-4 accent-violet-400"
+                />
+                Страница активна
+              </label>
+              <button
+                type="submit"
+                disabled={proSaving}
+                className="inline-flex items-center gap-2 rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-50"
+              >
+                {proSaving ? 'Сохранение…' : 'Сохранить PRO'}
+              </button>
+            </div>
+          </form>
         </section>
       )}
 

@@ -6,6 +6,8 @@ import type {
   CreateTopListInput,
   PlatformFilter,
   Profile,
+  ProPageContent,
+  PublicUser,
   Rating,
   RatingWithProfile,
   RatingWithTitle,
@@ -320,6 +322,51 @@ export async function getTitleOptions(search: string, limit = 8): Promise<Title[
     .slice(0, limit)
 }
 
+export async function getTopUsers(): Promise<PublicUser[]> {
+  const db = readDemoDb()
+  return db.profiles
+    .map((profile) => ({
+      id: profile.id,
+      username: profile.username,
+      avatar_url: profile.avatar_url,
+      rank_points: profile.rank_points,
+      is_pro: profile.is_pro,
+      top_count: db.topLists.filter((list) => list.user_id === profile.id).length,
+      created_at: profile.created_at,
+    }))
+    .filter((profile) => profile.top_count >= 3)
+    .sort((a, b) => b.top_count - a.top_count)
+}
+
+export async function getPublicProfile(userId: string): Promise<Profile | null> {
+  return readDemoDb().profiles.find((profile) => profile.id === userId) ?? null
+}
+
+export async function getPublicTopListsByUser(userId: string): Promise<TopListWithItems[]> {
+  const db = readDemoDb()
+  return db.topLists
+    .filter((list) => list.user_id === userId && list.is_public)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .map((list) => hydrateTopList(db, list.id))
+    .filter((list): list is TopListWithItems => Boolean(list))
+}
+
+export async function getProPage(): Promise<ProPageContent | null> {
+  return {
+    id: 1,
+    title: 'GameTops PRO',
+    subtitle: 'Больше возможностей для тех, кто любит проект',
+    description:
+      'PRO — это добровольная поддержка проекта и дополнительные возможности для активных участников сообщества.',
+    benefits:
+      '• Значок PRO в профиле и рядом с именем\n• Раньше доступ к новым разделам\n• Поддержка развития каталога',
+    price: 'Сумма и условия — на странице оплаты',
+    payment_url: null,
+    is_active: true,
+    updated_at: new Date().toISOString(),
+  }
+}
+
 export async function getCommunityStats(): Promise<CommunityStats> {
   const db = readDemoDb()
   return {
@@ -330,6 +377,7 @@ export async function getCommunityStats(): Promise<CommunityStats> {
     movies: db.titles.filter((title) => title.category === 'movie').length,
     series: db.titles.filter((title) => title.category === 'series').length,
     anime: db.titles.filter((title) => title.category === 'anime').length,
+    animations: db.titles.filter((title) => title.category === 'animation').length,
   }
 }
 
@@ -377,6 +425,8 @@ export async function signUpDemo(input: {
       rank_points: 0,
       role: next.profiles.some((profile) => profile.role === 'admin') ? 'user' : 'admin',
       is_blocked: false,
+      is_pro: false,
+      pro_since: null,
       created_at: new Date().toISOString(),
     })
     next.sessionUserId = id

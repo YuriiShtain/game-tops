@@ -1,4 +1,4 @@
-export type Category = 'game' | 'movie' | 'series' | 'anime'
+export type Category = 'game' | 'movie' | 'series' | 'anime' | 'animation'
 
 export type CategoryFilter = Category | 'all'
 
@@ -43,9 +43,17 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
       'Аниме всех жанров и эпох. Сравнивай оценки, обсуждай тайтлы и составляй собственные топы.',
     path: '/anime',
   },
+  animation: {
+    label: 'Мультфильмы',
+    singular: 'Мультфильм',
+    catalogTitle: 'Мультфильмы',
+    description:
+      'Полнометражная анимация для любого настроения — от классики до современных хитов.',
+    path: '/animation',
+  },
 }
 
-export const CATEGORY_ORDER: Category[] = ['game', 'movie', 'series', 'anime']
+export const CATEGORY_ORDER: Category[] = ['game', 'movie', 'series', 'anime', 'animation']
 
 export function categoryLabel(category: Category | null | undefined): string {
   return category ? CATEGORY_META[category].singular : 'Тайтл'

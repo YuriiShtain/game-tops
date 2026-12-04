@@ -1,5 +1,6 @@
 import {
   ArrowUpRight,
+  Crown,
   LayoutGrid,
   LogIn,
   LogOut,
@@ -23,6 +24,7 @@ const navItems = [
   { to: '/movies', label: 'Фильмы', end: false },
   { to: '/series', label: 'Сериалы', end: false },
   { to: '/anime', label: 'Аниме', end: false },
+  { to: '/animation', label: 'Мультфильмы', end: false },
 ]
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -53,7 +55,7 @@ export function Layout() {
         <div className="container-page flex h-[70px] items-center justify-between gap-4">
           <div className="flex items-center gap-7">
             <Logo />
-            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Основная навигация">
+            <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Основная навигация">
               {navItems.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
                   {item.label}
@@ -73,6 +75,13 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/pro"
+              className="hidden items-center gap-1.5 rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2 text-xs font-bold tracking-wide text-violet-200 transition hover:border-violet-300/50 hover:bg-violet-500/20 sm:inline-flex"
+            >
+              <Crown size={14} />
+              PRO
+            </Link>
             {isDemo && (
               <span
                 className="hidden rounded-md border border-violet-400/25 bg-violet-400/10 px-2 py-1 text-[9px] font-bold tracking-[0.18em] text-violet-300 sm:inline-flex"
@@ -96,8 +105,11 @@ export function Layout() {
                     rankPoints={profile.rank_points}
                     size="sm"
                   />
-                  <span className="max-w-28 truncate text-xs font-semibold text-slate-200 group-hover:text-white">
+                  <span className="flex max-w-32 truncate text-xs font-semibold text-slate-200 group-hover:text-white">
                     {profile.username}
+                    {profile.is_pro && (
+                      <Crown size={12} className="ml-1 shrink-0 text-violet-300" />
+                    )}
                   </span>
                 </Link>
                 <button
@@ -125,7 +137,7 @@ export function Layout() {
 
             <button
               type="button"
-              className="btn-secondary size-9 p-0 lg:hidden"
+              className="btn-secondary size-9 p-0 xl:hidden"
               onClick={() => setOpen((value) => !value)}
               aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
               aria-expanded={open}
@@ -136,7 +148,7 @@ export function Layout() {
         </div>
 
         {open && (
-          <div className="border-t border-white/[0.06] bg-ink/95 lg:hidden">
+          <div className="border-t border-white/[0.06] bg-ink/95 xl:hidden">
             <div className="container-page flex flex-col gap-1 py-4">
               {navItems.map((item) => (
                 <NavLink
@@ -153,6 +165,13 @@ export function Layout() {
                   {item.label}
                 </NavLink>
               ))}
+              <NavLink
+                to="/pro"
+                className="flex items-center gap-3 rounded-xl border border-violet-400/25 bg-violet-500/10 px-3 py-3 text-sm font-semibold text-violet-200"
+              >
+                <Crown size={17} />
+                GameTops PRO
+              </NavLink>
               {user && profile ? (
                 <>
                   <NavLink
@@ -221,8 +240,8 @@ export function Layout() {
           <div>
             <Logo />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-              Каталог игр, фильмов, сериалов и аниме. Честные оценки, личные топы
-              и сообщество, которое смотрит и играет так же внимательно, как ты.
+              Каталог игр, фильмов, сериалов, аниме и мультфильмов. Честные оценки,
+              личные топы и сообщество, которое смотрит и играет так же внимательно, как ты.
             </p>
             <p className="mt-5 text-[11px] text-slate-600">
               {isDemo
@@ -254,6 +273,17 @@ export function Layout() {
               <li>
                 <Link to="/anime" className="transition hover:text-white">
                   Аниме
+                </Link>
+              </li>
+              <li>
+                <Link to="/animation" className="transition hover:text-white">
+                  Мультфильмы
+                </Link>
+              </li>
+              <li>
+                <Link to="/pro" className="inline-flex items-center gap-1 text-violet-300 transition hover:text-violet-200">
+                  <Crown size={12} />
+                  PRO
                 </Link>
               </li>
               <li>
