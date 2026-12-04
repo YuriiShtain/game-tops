@@ -17,7 +17,8 @@
     "test:demo": "node scripts/test-demo-api.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "check:supabase": "node scripts/check-supabase.mjs",
-    "check:expansion": "node scripts/check-expansion.mjs"
+    "check:expansion": "node scripts/check-expansion.mjs",
+    "security:check": "node scripts/security-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

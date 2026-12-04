@@ -33,7 +33,11 @@ export function Login() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/profile'
+  const requestedFrom = (location.state as { from?: string } | null)?.from
+  const from =
+    requestedFrom && requestedFrom.startsWith('/') && !requestedFrom.startsWith('//')
+      ? requestedFrom
+      : '/profile'
 
   if (user) return <Navigate to={from} replace />
 

@@ -1,4 +1,5 @@
 import { requireSupabase } from './supabase'
+import { validateOptionalUrl } from './validation'
 import type { Category } from './categories'
 import type {
   Profile,
@@ -24,6 +25,17 @@ export interface AdminStats {
 export interface AdminRating extends Rating {
   profile: Pick<Profile, 'username' | 'avatar_url' | 'rank_points'> | null
   title: Pick<Title, 'id' | 'title' | 'poster_url' | 'category'> | null
+}
+
+export interface AdminAuditLog {
+  id: number
+  actor_id: string | null
+  action: string
+  target_type: string | null
+  target_id: string | null
+  details: Record<string, unknown>
+  created_at: string
+  actor: Pick<Profile, 'username' | 'avatar_url' | 'rank_points'> | null
 }
 
 export interface AdminTitleInput {
@@ -139,6 +151,7 @@ export async function listTitlesForAdmin(
 
 export async function saveTitle(input: AdminTitleInput): Promise<Title> {
   const client = requireSupabase()
+  validateOptionalUrl(input.poster_url, 'Ссылка на постер')
   const payload = {
     category: input.category,
     title: input.title.trim(),
@@ -208,4 +221,15 @@ export async function deleteTopListAsAdmin(listId: number): Promise<void> {
   const client = requireSupabase()
   const { error } = await client.from('top_lists').delete().eq('id', listId)
   if (error) throw new Error(error.message)
+}
+
+export async function listAuditLog(limit = 12): Promise<AdminAuditLog[]> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('admin_audit_log')
+    .select('*, actor:profiles(username, avatar_url, rank_points)')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as AdminAuditLog[]
 }

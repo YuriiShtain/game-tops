@@ -7,7 +7,7 @@
 > 1000 игр, 499 фильмов, 500 сериалов и 500 аниме. Админ-панель, 9 рангов и
 > звёзды на аватарках работают. Публичный сайт: [deploy-189dc5.netlify.app](https://deploy-189dc5.netlify.app).
 > Актуальный чек-лист: [STATUS.md](STATUS.md), журнал работ:
-> [docs/DIALOG.md](docs/DIALOG.md).
+> [docs/DIALOG.md](docs/DIALOG.md), безопасность: [SECURITY.md](SECURITY.md).
 >
 > Без `.env.local` проект автоматически переходит в полностью функциональный
 > демо-режим на localStorage. Внешние аккаунты и секретные ключи должен создать
@@ -363,6 +363,7 @@ build command `npm run build`, publish directory `dist`.
 | `npm run test:smoke` | Playwright smoke-тест (нужен запущенный `npm run dev`) |
 | `npm run check:supabase` | проверка таблиц и настроек Auth в живом Supabase |
 | `npm run check:expansion` | проверка, что медиа/админ-миграция применена |
+| `npm run security:check` | проверка RLS анонимным ключом |
 
 `test:smoke` использует `playwright-core` и системный Chrome. Если Chrome
 установлен в другом месте, задай `CHROME_PATH`. Скриншоты складываются в

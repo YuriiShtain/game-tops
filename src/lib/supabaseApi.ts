@@ -1,4 +1,5 @@
 import { requireSupabase } from './supabase'
+import { validateOptionalUrl } from './validation'
 import type {
   CommunityStats,
   CreateTopListInput,
@@ -175,6 +176,7 @@ export async function updateProfile(
   if (username.length < 2 || username.length > 24) {
     throw new Error('Никнейм должен быть от 2 до 24 символов.')
   }
+  validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
   const { data, error } = await client
     .from('profiles')
     .update({ username, avatar_url: input.avatar_url?.trim() || null })

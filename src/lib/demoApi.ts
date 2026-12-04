@@ -1,5 +1,6 @@
 import { PLAYER_ONE_ID, recalculateProfile, recalculateTitle, type DemoDb } from './demoData'
 import { mutateDemoDb, readDemoDb, useDemoStore } from './demoStore'
+import { validateOptionalUrl } from './validation'
 import type {
   CommunityStats,
   CreateTopListInput,
@@ -201,6 +202,7 @@ export async function updateProfile(
   if (username.length < 2 || username.length > 24) {
     throw new Error('Никнейм должен быть от 2 до 24 символов.')
   }
+  validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
   let updated: Profile | null = null
   mutateDemoDb((db) => {
     const duplicate = db.profiles.some(

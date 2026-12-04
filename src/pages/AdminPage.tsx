@@ -30,6 +30,7 @@ import {
   deleteTitle,
   deleteTopListAsAdmin,
   getAdminStats,
+  listAuditLog,
   listRatingsForAdmin,
   listTitlesForAdmin,
   listTopListsForAdmin,
@@ -38,6 +39,7 @@ import {
   setTopListVisibility,
   setUserBlocked,
   setUserRole,
+  type AdminAuditLog,
   type AdminRating,
   type AdminStats,
   type AdminTitleInput,
@@ -99,6 +101,7 @@ function AdminPageInner() {
   const [titles, setTitles] = useState<Title[]>([])
   const [ratings, setRatings] = useState<AdminRating[]>([])
   const [tops, setTops] = useState<TopListWithItems[]>([])
+  const [audit, setAudit] = useState<AdminAuditLog[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [userQuery, setUserQuery] = useState('')
@@ -110,18 +113,22 @@ function AdminPageInner() {
     setLoading(true)
     setError(null)
     try {
-      const [nextStats, nextUsers, nextTitles, nextRatings, nextTops] = await Promise.all([
-        getAdminStats(),
-        listUsers(),
-        listTitlesForAdmin('all'),
-        listRatingsForAdmin(),
-        listTopListsForAdmin(),
-      ])
+      const [nextStats, nextUsers, nextTitles, nextRatings, nextTops, nextAudit] =
+        await Promise.all([
+          getAdminStats(),
+          listUsers(),
+          listTitlesForAdmin('all'),
+          listRatingsForAdmin(),
+          listTopListsForAdmin(),
+          // The audit table is optional until the security migration is applied.
+          listAuditLog().catch(() => [] as AdminAuditLog[]),
+        ])
       setStats(nextStats)
       setUsers(nextUsers)
       setTitles(nextTitles)
       setRatings(nextRatings)
       setTops(nextTops)
+      setAudit(nextAudit)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить админ-панель.')
     } finally {
@@ -209,6 +216,31 @@ function AdminPageInner() {
     } catch (reason) {
       pushToast(reason instanceof Error ? reason.message : 'Не удалось изменить видимость.', 'error')
     }
+  }
+
+  function auditDescription(entry: AdminAuditLog): string {
+    const details = entry.details as {
+      title?: string
+      blocked?: boolean
+      new_role?: string
+      old_role?: string
+      score?: number
+    }
+    if (entry.action === 'user.block') return `заблокировал ${entry.target_id?.slice(0, 8)}…`
+    if (entry.action === 'user.unblock') return `разблокировал ${entry.target_id?.slice(0, 8)}…`
+    if (entry.action === 'user.role') {
+      return `сменил роль на «${details.new_role ?? '—'}»`
+    }
+    if (entry.action.endsWith('.title')) {
+      return `${entry.action.startsWith('delete') ? 'удалил' : 'изменил'} «${details.title ?? 'тайтл'}»`
+    }
+    if (entry.action.endsWith('.rating')) {
+      return `${entry.action.startsWith('delete') ? 'удалил' : 'изменил'} оценку ${details.score ?? ''}`
+    }
+    if (entry.action.endsWith('.top_list')) {
+      return `${entry.action.startsWith('delete') ? 'удалил' : 'изменил'} топ «${details.title ?? ''}»`
+    }
+    return entry.action
   }
 
   async function handleSaveTitle(input: AdminTitleInput) {
@@ -353,6 +385,48 @@ function AdminPageInner() {
                   Модерировать оценки
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div className="panel mt-4 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">Журнал безопасности</h2>
+                <p className="mt-1 text-xs text-muted">
+                  Последние действия администраторов. Записи нельзя удалить из панели.
+                </p>
+              </div>
+              <ShieldCheck size={18} className="text-acid" />
+            </div>
+            <div className="mt-4 space-y-2">
+              {audit.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs text-slate-500">
+                  Действий пока нет. Здесь появятся блокировки, роли и модерация.
+                </p>
+              ) : (
+                audit.slice(0, 8).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center gap-3 rounded-xl border border-line-soft bg-ink/40 px-3 py-2.5"
+                  >
+                    <Avatar
+                      name={entry.actor?.username ?? 'Система'}
+                      src={entry.actor?.avatar_url}
+                      rankPoints={entry.actor?.rank_points}
+                      size="sm"
+                    />
+                    <p className="min-w-0 flex-1 text-xs text-slate-400">
+                      <span className="font-semibold text-slate-200">
+                        {entry.actor?.username ?? 'Система'}
+                      </span>{' '}
+                      {auditDescription(entry)}
+                    </p>
+                    <span className="shrink-0 text-[10px] text-slate-600">
+                      {formatDate(entry.created_at)}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
