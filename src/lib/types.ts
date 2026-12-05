@@ -10,6 +10,7 @@ export interface Profile {
   id: string
   username: string
   avatar_url: string | null
+  banner_url: string | null
   rank_points: number
   role: UserRole
   is_blocked: boolean
@@ -149,4 +150,14 @@ export interface CreateTopListInput {
 export interface UpdateProfileInput {
   username: string
   avatar_url: string | null
+  banner_url?: string | null
+}
+
+export interface RatingReply {
+  id: number
+  rating_id: number
+  user_id: string
+  body: string
+  created_at: string
+  profile: Pick<Profile, 'username' | 'avatar_url' | 'rank_points' | 'is_pro'> | null
 }

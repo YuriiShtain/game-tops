@@ -33,7 +33,7 @@ interface AuthContextValue {
   signInAsDemo: () => Promise<void>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
-  saveProfile: (username: string, avatarUrl: string) => Promise<AuthResult>
+  saveProfile: (username: string, avatarUrl: string, bannerUrl?: string | null) => Promise<AuthResult>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -213,12 +213,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const saveProfile = useCallback(
-    async (username: string, avatarUrl: string): Promise<AuthResult> => {
+    async (
+      username: string,
+      avatarUrl: string,
+      bannerUrl?: string | null,
+    ): Promise<AuthResult> => {
       if (!user) return { error: 'Сначала войди в аккаунт.' }
       try {
         const updated = await api.updateProfile(user.id, {
           username,
           avatar_url: avatarUrl,
+          ...(bannerUrl !== undefined ? { banner_url: bannerUrl } : {}),
         })
         if (!isDemoMode) setLiveProfile(updated)
         return { error: null }

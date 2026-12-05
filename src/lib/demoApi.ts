@@ -9,6 +9,7 @@ import type {
   ProPageContent,
   PublicUser,
   Rating,
+  RatingReply,
   RatingWithProfile,
   RatingWithTitle,
   SaveRatingInput,
@@ -205,6 +206,9 @@ export async function updateProfile(
     throw new Error('Никнейм должен быть от 2 до 24 символов.')
   }
   validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
+  if (input.banner_url !== undefined) {
+    validateOptionalUrl(input.banner_url ?? '', 'Ссылка на шапку')
+  }
   let updated: Profile | null = null
   mutateDemoDb((db) => {
     const duplicate = db.profiles.some(
@@ -214,10 +218,18 @@ export async function updateProfile(
     if (duplicate) throw new Error('Этот никнейм уже занят.')
     db.profiles = db.profiles.map((profile) => {
       if (profile.id !== userId) return profile
+      const nextBanner =
+        input.banner_url === undefined
+          ? profile.banner_url
+          : input.banner_url?.trim() || null
+      if (nextBanner !== profile.banner_url && nextBanner !== null && !profile.is_pro) {
+        throw new Error('Своя шапка доступна только с PRO. Можно вернуть стандартную.')
+      }
       updated = {
         ...profile,
         username,
         avatar_url: input.avatar_url?.trim() || null,
+        banner_url: nextBanner,
       }
       return updated
     })
@@ -320,6 +332,33 @@ export async function getTitleOptions(search: string, limit = 8): Promise<Title[
     .titles.filter((title) => !query || title.title.toLowerCase().includes(query))
     .sort((a, b) => b.ratings_count - a.ratings_count || byTitle(a, b))
     .slice(0, limit)
+}
+
+export async function getRepliesForTitle(_titleId: number): Promise<RatingReply[]> {
+  return []
+}
+
+export async function addReply(ratingId: number, body: string): Promise<RatingReply> {
+  const db = readDemoDb()
+  const profile = db.profiles[0]
+  if (!profile) throw new Error('Сначала войди в аккаунт.')
+  return {
+    id: Date.now(),
+    rating_id: ratingId,
+    user_id: profile.id,
+    body: body.trim(),
+    created_at: new Date().toISOString(),
+    profile: {
+      username: profile.username,
+      avatar_url: profile.avatar_url,
+      rank_points: profile.rank_points,
+      is_pro: profile.is_pro,
+    },
+  }
+}
+
+export async function getReplyCount(_userId: string): Promise<number> {
+  return 0
 }
 
 export async function getTopUsers(): Promise<PublicUser[]> {
@@ -438,6 +477,7 @@ export async function signUpDemo(input: {
       id,
       username,
       avatar_url: null,
+      banner_url: null,
       rank_points: 0,
       role: next.profiles.some((profile) => profile.role === 'admin') ? 'user' : 'admin',
       is_blocked: false,

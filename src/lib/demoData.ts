@@ -611,6 +611,7 @@ export function buildDemoDb(): DemoDb {
       id: user.id,
       username: user.username,
       avatar_url: user.avatar_url,
+      banner_url: null,
       rank_points: userRatings.length * 2 + commentsCount,
       role: user.id === PLAYER_ONE_ID ? 'admin' : 'user',
       is_blocked: false,

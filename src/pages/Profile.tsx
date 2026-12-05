@@ -21,9 +21,12 @@ import { PageLoader } from '../components/PageLoader'
 import { Poster } from '../components/Poster'
 import { ProBadge } from '../components/ProBadge'
 import { RankBadge } from '../components/RankBadge'
+import { isSafeHttpUrl } from '../lib/validation'
 import { TopListCard } from '../components/TopListCard'
 import { TopListForm } from '../components/TopListForm'
 import { useAuth } from '../hooks/useAuth'
+import { getActiveSeconds } from '../hooks/useActivityTime'
+import { getAchievementTitle, getAchievements } from '../lib/achievements'
 import { api } from '../lib/api'
 import { formatDate, formatScore } from '../lib/format'
 import { getNextRank, getRank, getRankProgress } from '../lib/ranks'
@@ -47,6 +50,9 @@ export function Profile() {
   const [createOpen, setCreateOpen] = useState(false)
   const [username, setUsername] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
+  const [replyCount, setReplyCount] = useState(0)
+  const [activeSeconds, setActiveSeconds] = useState(0)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
 
@@ -55,12 +61,14 @@ export function Profile() {
     setDataLoading(true)
     setDataError(null)
     try {
-      const [ownRatings, ownLists] = await Promise.all([
+      const [ownRatings, ownLists, replies] = await Promise.all([
         api.getMyRatings(user.id),
         api.getMyTopLists(user.id),
+        api.getReplyCount(user.id).catch(() => 0),
       ])
       setRatings(ownRatings)
       setTopLists(ownLists)
+      setReplyCount(replies)
     } catch (reason) {
       setDataError(reason instanceof Error ? reason.message : 'Не удалось загрузить профиль.')
     } finally {
@@ -74,8 +82,17 @@ export function Profile() {
 
   useEffect(() => {
     if (!profile) return
+    const update = () => setActiveSeconds(getActiveSeconds(profile.id))
+    update()
+    const timer = window.setInterval(update, 30_000)
+    return () => window.clearInterval(timer)
+  }, [profile])
+
+  useEffect(() => {
+    if (!profile) return
     setUsername(profile.username)
     setAvatarUrl(profile.avatar_url ?? '')
+    setBannerUrl(profile.banner_url ?? '')
   }, [profile])
 
   if (loading || (!profile && user)) return <PageLoader label="Загружаем профиль" />
@@ -100,10 +117,19 @@ export function Profile() {
   const nextRank = getNextRank(profile.rank_points)
   const progress = getRankProgress(profile.rank_points)
   const comments = ratings.filter((rating) => rating.comment?.trim()).length
+  const achievements = getAchievements({
+    ratings,
+    topLists,
+    replyCount,
+    activeSeconds,
+    isPro: profile.is_pro,
+  })
   const average =
     ratings.length > 0
       ? ratings.reduce((sum, rating) => sum + rating.score, 0) / ratings.length
       : 0
+  const customBanner =
+    profile.banner_url && isSafeHttpUrl(profile.banner_url) ? profile.banner_url : null
 
   function switchTab(next: Tab) {
     setSearchParams(next === 'tops' ? { tab: 'tops' } : {}, { replace: true })
@@ -113,6 +139,7 @@ export function Profile() {
     if (!profile) return
     setUsername(profile.username)
     setAvatarUrl(profile.avatar_url ?? '')
+    setBannerUrl(profile.banner_url ?? '')
     setProfileError(null)
     setEditOpen(true)
   }
@@ -121,7 +148,7 @@ export function Profile() {
     event.preventDefault()
     setProfileSaving(true)
     setProfileError(null)
-    const result = await saveProfile(username, avatarUrl)
+    const result = await saveProfile(username, avatarUrl, bannerUrl)
     if (result.error) {
       setProfileError(result.error)
     } else {
@@ -146,10 +173,19 @@ export function Profile() {
   return (
     <div className="container-page py-10 lg:py-14">
       <section className="relative overflow-hidden rounded-[28px] border border-line bg-panel/60">
-        <div className="absolute inset-0 bg-[radial-gradient(600px_300px_at_12%_0%,rgba(199,244,100,0.13),transparent_65%),radial-gradient(600px_320px_at_90%_20%,rgba(139,92,246,0.18),transparent_65%)]" />
-        <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div className="relative h-32 overflow-hidden sm:h-44">
+          <div className="absolute inset-0 bg-[radial-gradient(600px_300px_at_12%_0%,rgba(199,244,100,0.13),transparent_65%),radial-gradient(600px_320px_at_90%_20%,rgba(139,92,246,0.18),transparent_65%)]" />
+          <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+          {customBanner && (
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url("${customBanner}")` }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/20 to-transparent" />
+        </div>
 
-        <div className="relative flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
+        <div className="relative -mt-10 flex flex-col gap-6 p-6 sm:-mt-14 sm:p-8 lg:flex-row lg:items-center">
           <Avatar
             name={profile.username}
             src={profile.avatar_url}
@@ -262,30 +298,47 @@ export function Profile() {
               Достижения
             </p>
             <div className="mt-3 space-y-2">
-              {[
-                { label: 'Первая оценка', unlocked: ratings.length >= 1 },
-                { label: 'Есть что сказать', unlocked: comments >= 1 },
-                { label: 'Коллекционер', unlocked: ratings.length >= 10 },
-                { label: 'Автор топов', unlocked: topLists.length >= 1 },
-              ].map((achievement) => (
-                <div
-                  key={achievement.label}
-                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${
-                    achievement.unlocked
-                      ? 'border-lime-300/15 bg-lime-300/[0.05] text-slate-300'
-                      : 'border-line-soft text-slate-600'
-                  }`}
-                >
-                  <span
-                    className={`grid size-5 place-items-center rounded-full ${
-                      achievement.unlocked ? 'bg-acid text-ink' : 'bg-line text-slate-600'
+              {achievements.map((achievement) => {
+                const meta = getAchievementTitle(achievement, profile.is_pro)
+                const Icon = achievement.icon
+                return (
+                  <div
+                    key={achievement.id}
+                    title={`${meta.title} — ${meta.description}`}
+                    className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${
+                      achievement.unlocked
+                        ? 'border-lime-300/15 bg-lime-300/[0.05] text-slate-300'
+                        : 'border-line-soft text-slate-600'
                     }`}
                   >
-                    {achievement.unlocked ? <Award size={11} /> : <Lock size={10} />}
-                  </span>
-                  {achievement.label}
-                </div>
-              ))}
+                    <span
+                      className={`grid size-5 shrink-0 place-items-center rounded-full text-[9px] font-black ${
+                        achievement.unlocked
+                          ? achievement.tone
+                          : 'bg-line text-slate-600'
+                      }`}
+                    >
+                      {achievement.unlocked ? (
+                        Icon ? (
+                          <Icon size={11} />
+                        ) : (
+                          '18+'
+                        )
+                      ) : (
+                        <Lock size={10} />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-tight">{meta.title}</span>
+                      {achievement.unlocked && (
+                        <span className="mt-0.5 block text-[9px] leading-tight text-slate-600">
+                          {meta.description}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </aside>
@@ -504,6 +557,49 @@ export function Profile() {
               className="input"
               placeholder="https://example.com/avatar.jpg"
             />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="edit-banner" className="label">
+                Шапка профиля
+              </label>
+              <span className="rounded-md border border-violet-400/25 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-violet-300">
+                PRO
+              </span>
+            </div>
+            {profile.is_pro ? (
+              <>
+                <input
+                  id="edit-banner"
+                  type="url"
+                  value={bannerUrl}
+                  onChange={(event) => setBannerUrl(event.target.value)}
+                  className="input mt-1.5"
+                  placeholder="https://example.com/banner.jpg"
+                />
+                <p className="mt-1 text-[10px] text-slate-600">
+                  Широкая картинка, например 1600×400. Оставь пустым для стандартной шапки.
+                </p>
+              </>
+            ) : (
+              <div className="mt-1.5 rounded-xl border border-line-soft bg-ink/40 px-3.5 py-3 text-xs text-slate-500">
+                {profile.banner_url ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span>У тебя осталась шапка, оформленная в PRO.</span>
+                    <button
+                      type="button"
+                      onClick={() => setBannerUrl('')}
+                      className="font-semibold text-violet-300 transition hover:text-violet-200"
+                    >
+                      Вернуть стандартную
+                    </button>
+                  </div>
+                ) : (
+                  'Своя шапка доступна с PRO. Текущая стандартная шапка уже применена.'
+                )}
+              </div>
+            )}
           </div>
 
           {profileError && (

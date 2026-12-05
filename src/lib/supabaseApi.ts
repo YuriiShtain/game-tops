@@ -8,6 +8,7 @@ import type {
   ProPageContent,
   PublicUser,
   Rating,
+  RatingReply,
   RatingWithProfile,
   RatingWithTitle,
   SaveRatingInput,
@@ -179,14 +180,27 @@ export async function updateProfile(
     throw new Error('Никнейм должен быть от 2 до 24 символов.')
   }
   validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
+  if (input.banner_url !== undefined) {
+    validateOptionalUrl(input.banner_url ?? '', 'Ссылка на шапку')
+  }
+  const payload: Record<string, string | null> = {
+    username,
+    avatar_url: input.avatar_url?.trim() || null,
+  }
+  if (input.banner_url !== undefined) {
+    payload.banner_url = input.banner_url?.trim() || null
+  }
   const { data, error } = await client
     .from('profiles')
-    .update({ username, avatar_url: input.avatar_url?.trim() || null })
+    .update(payload)
     .eq('id', userId)
     .select('*')
     .single()
   if (error) {
     if (error.code === '23505') throw new Error('Этот никнейм уже занят.')
+    if (error.message.includes('Custom banner is available with PRO')) {
+      throw new Error('Своя шапка доступна только с PRO. Можно вернуть стандартную.')
+    }
     throw new Error(error.message)
   }
   return data as Profile
@@ -272,6 +286,54 @@ export async function deleteTopList(listId: number, userId: string): Promise<voi
   const client = requireSupabase()
   const { error } = await client.from('top_lists').delete().eq('id', listId).eq('user_id', userId)
   if (error) throw new Error(error.message)
+}
+
+export async function getRepliesForTitle(titleId: number): Promise<RatingReply[]> {
+  const client = requireSupabase()
+  const { data: ratings, error: ratingsError } = await client
+    .from('ratings')
+    .select('id')
+    .eq('title_id', titleId)
+  if (ratingsError) throw new Error(ratingsError.message)
+  const ratingIds = (ratings ?? []).map((rating) => rating.id)
+  if (ratingIds.length === 0) return []
+  const { data, error } = await client
+    .from('rating_replies')
+    .select('*, profile:profiles(username, avatar_url, rank_points, is_pro)')
+    .in('rating_id', ratingIds)
+    .order('created_at', { ascending: true })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as RatingReply[]
+}
+
+export async function addReply(ratingId: number, body: string): Promise<RatingReply> {
+  const client = requireSupabase()
+  const trimmed = body.trim()
+  if (!trimmed) throw new Error('Напиши ответ.')
+  if (trimmed.length > 600) throw new Error('Ответ не должен быть длиннее 600 символов.')
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError) throw new Error(userError.message)
+  if (!userData.user) throw new Error('Сначала войди в аккаунт.')
+  const { data, error } = await client
+    .from('rating_replies')
+    .insert({ rating_id: ratingId, user_id: userData.user.id, body: trimmed })
+    .select(
+      '*, profile:profiles(username, avatar_url, rank_points, is_pro)',
+    )
+    .single()
+  if (error) throw new Error(error.message)
+  return data as RatingReply
+}
+
+export async function getReplyCount(userId: string): Promise<number> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('user_reply_stats')
+    .select('reply_count')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data?.reply_count as number | undefined) ?? 0
 }
 
 export async function getTopUsers(): Promise<PublicUser[]> {

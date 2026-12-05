@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useActivityTime } from '../hooks/useActivityTime'
 import { useAuth } from '../hooks/useAuth'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
@@ -35,6 +36,7 @@ function navClass({ isActive }: { isActive: boolean }): string {
 
 export function Layout() {
   const { user, profile, loading, isDemo, signOut } = useAuth()
+  useActivityTime(user?.id)
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()

@@ -8,6 +8,7 @@ import { RankBadge } from '../components/RankBadge'
 import { TopListCard } from '../components/TopListCard'
 import { api } from '../lib/api'
 import { formatDate } from '../lib/format'
+import { isSafeHttpUrl } from '../lib/validation'
 import type { Profile, TopListWithItems } from '../lib/types'
 
 export function PublicProfile() {
@@ -56,6 +57,9 @@ export function PublicProfile() {
     )
   }
 
+  const customBanner =
+    profile.banner_url && isSafeHttpUrl(profile.banner_url) ? profile.banner_url : null
+
   return (
     <div className="container-page py-10 lg:py-14">
       <Link
@@ -67,8 +71,17 @@ export function PublicProfile() {
       </Link>
 
       <div className="panel mt-5 overflow-hidden">
-        <div className="h-24 bg-[radial-gradient(500px_180px_at_20%_0%,rgba(139,92,246,0.28),transparent_70%),linear-gradient(120deg,rgba(199,244,100,0.06),transparent)]" />
-        <div className="-mt-10 flex flex-col gap-5 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative h-32 overflow-hidden sm:h-44">
+          <div className="absolute inset-0 bg-[radial-gradient(500px_180px_at_20%_0%,rgba(139,92,246,0.28),transparent_70%),linear-gradient(120deg,rgba(199,244,100,0.06),transparent)]" />
+          {customBanner && (
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url("${customBanner}")` }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/20 to-transparent" />
+        </div>
+        <div className="-mt-12 flex flex-col gap-5 p-6 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
             <Avatar
               name={profile.username}

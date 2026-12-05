@@ -5,6 +5,7 @@ import {
   Gamepad2,
   LockKeyhole,
   MessageSquare,
+  Send,
   Share2,
   Star,
   ThumbsUp,
@@ -20,7 +21,7 @@ import { useAuth } from '../hooks/useAuth'
 import { api } from '../lib/api'
 import { CATEGORY_META, categoryPath } from '../lib/categories'
 import { formatDate, formatScore, pluralize } from '../lib/format'
-import type { Rating, RatingWithProfile, Title } from '../lib/types'
+import type { Rating, RatingReply, RatingWithProfile, Title } from '../lib/types'
 import { useToastStore } from '../store/toastStore'
 
 function scoreTone(score: number): string {
@@ -46,6 +47,7 @@ export function TitlePage() {
 
   const [game, setGame] = useState<Title | null>(null)
   const [ratings, setRatings] = useState<RatingWithProfile[]>([])
+  const [replies, setReplies] = useState<RatingReply[]>([])
   const [myRating, setMyRating] = useState<Rating | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,6 +55,9 @@ export function TitlePage() {
   const [score, setScore] = useState(8)
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
+  const [replyingTo, setReplyingTo] = useState<number | null>(null)
+  const [replyBody, setReplyBody] = useState('')
+  const [replySaving, setReplySaving] = useState(false)
 
   useEffect(() => {
     if (!Number.isFinite(titleId)) {
@@ -64,18 +69,25 @@ export function TitlePage() {
     setLoading(true)
     setError(null)
 
-    const requests: [Promise<Title | null>, Promise<RatingWithProfile[]>, Promise<Rating | null>] = [
+    const requests: [
+      Promise<Title | null>,
+      Promise<RatingWithProfile[]>,
+      Promise<Rating | null>,
+      Promise<RatingReply[]>,
+    ] = [
       api.getTitleById(titleId),
       api.getTitleRatings(titleId),
       user ? api.getMyRating(titleId, user.id) : Promise.resolve(null),
+      api.getRepliesForTitle(titleId).catch(() => []),
     ]
 
     Promise.all(requests)
-      .then(([title, titleRatings, ownRating]) => {
+      .then(([title, titleRatings, ownRating, titleReplies]) => {
         if (cancelled) return
         setGame(title)
         setRatings(titleRatings)
         setMyRating(ownRating)
+        setReplies(titleReplies)
       })
       .catch((reason: unknown) => {
         if (cancelled) return
@@ -139,6 +151,32 @@ export function TitlePage() {
       )
     } finally {
       setSaving(false)
+    }
+  }
+
+  const repliesByRating = useMemo(() => {
+    const grouped = new Map<number, RatingReply[]>()
+    for (const reply of replies) {
+      const current = grouped.get(reply.rating_id) ?? []
+      current.push(reply)
+      grouped.set(reply.rating_id, current)
+    }
+    return grouped
+  }, [replies])
+
+  async function handleReply(ratingId: number) {
+    if (!user) return
+    setReplySaving(true)
+    try {
+      const reply = await api.addReply(ratingId, replyBody)
+      setReplies((current) => [...current, reply])
+      setReplyBody('')
+      setReplyingTo(null)
+      pushToast('Ответ добавлен')
+    } catch (reason) {
+      pushToast(reason instanceof Error ? reason.message : 'Не удалось ответить.', 'error')
+    } finally {
+      setReplySaving(false)
     }
   }
 
@@ -344,6 +382,88 @@ export function TitlePage() {
                               </p>
                             ) : (
                               <p className="mt-2 text-xs text-slate-600">Без комментария</p>
+                            )}
+
+                            {(repliesByRating.get(rating.id)?.length ?? 0) > 0 && (
+                              <div className="mt-3 space-y-2 border-l-2 border-violet-400/20 pl-3">
+                                {repliesByRating.get(rating.id)?.map((reply) => (
+                                  <div key={reply.id} className="flex items-start gap-2">
+                                    <Avatar
+                                      name={reply.profile?.username ?? 'Игрок'}
+                                      src={reply.profile?.avatar_url}
+                                      rankPoints={reply.profile?.rank_points}
+                                      size="sm"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-[11px] font-semibold text-slate-300">
+                                        {reply.profile?.username ?? 'Игрок'}
+                                        <span className="ml-2 font-normal text-slate-600">
+                                          {formatDate(reply.created_at)}
+                                        </span>
+                                      </p>
+                                      <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                                        {reply.body}
+                                      </p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {user && rating.user_id !== user.id && !profile?.is_blocked && (
+                              <div className="mt-2">
+                                {replyingTo === rating.id ? (
+                                  <div className="rounded-xl border border-violet-400/20 bg-violet-500/[0.04] p-2.5">
+                                    <textarea
+                                      value={replyBody}
+                                      onChange={(event) => setReplyBody(event.target.value)}
+                                      maxLength={600}
+                                      rows={2}
+                                      autoFocus
+                                      className="input resize-none border-0 bg-transparent px-1 py-1 text-xs"
+                                      placeholder="Ответь на отзыв…"
+                                    />
+                                    <div className="mt-1 flex items-center justify-between">
+                                      <span className="text-[10px] text-slate-600">
+                                        {replyBody.length}/600
+                                      </span>
+                                      <div className="flex gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setReplyingTo(null)
+                                            setReplyBody('')
+                                          }}
+                                          className="text-[11px] text-slate-500 hover:text-white"
+                                        >
+                                          Отмена
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={replySaving || !replyBody.trim()}
+                                          onClick={() => void handleReply(rating.id)}
+                                          className="inline-flex items-center gap-1 rounded-lg bg-violet-500 px-2.5 py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
+                                        >
+                                          <Send size={11} />
+                                          {replySaving ? 'Отправка…' : 'Отправить'}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReplyingTo(rating.id)
+                                      setReplyBody('')
+                                    }}
+                                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 transition hover:text-violet-300"
+                                  >
+                                    <MessageSquare size={12} />
+                                    Ответить
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </div>
                           <div
