@@ -213,7 +213,7 @@ export function Login() {
                       type="text"
                       required
                       minLength={2}
-                      maxLength={24}
+                      maxLength={15}
                       autoComplete="nickname"
                       className="input pl-10"
                       placeholder="PlayerOne"

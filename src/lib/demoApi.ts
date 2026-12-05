@@ -1,5 +1,6 @@
 import { PLAYER_ONE_ID, recalculateProfile, recalculateTitle, type DemoDb } from './demoData'
 import { mutateDemoDb, readDemoDb, useDemoStore } from './demoStore'
+import { maskProfanity, validateUsername } from './profanity'
 import { validateOptionalUrl } from './validation'
 import type {
   CommunityStats,
@@ -11,6 +12,7 @@ import type {
   Rating,
   RatingReply,
   RatingWithProfile,
+  ReplyStats,
   RatingWithTitle,
   SaveRatingInput,
   Title,
@@ -179,7 +181,7 @@ export async function saveRating(input: SaveRatingInput): Promise<Rating> {
         user_id: userId,
         title_id: titleId,
         score,
-        comment: cleanComment || null,
+        comment: maskProfanity(cleanComment) || null,
         created_at: now,
         updated_at: now,
       }
@@ -202,9 +204,8 @@ export async function updateProfile(
   input: UpdateProfileInput,
 ): Promise<Profile> {
   const username = input.username.trim()
-  if (username.length < 2 || username.length > 24) {
-    throw new Error('Никнейм должен быть от 2 до 24 символов.')
-  }
+  const usernameError = validateUsername(username)
+  if (usernameError) throw new Error(usernameError)
   validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
   if (input.banner_url !== undefined) {
     validateOptionalUrl(input.banner_url ?? '', 'Ссылка на шапку')
@@ -230,6 +231,7 @@ export async function updateProfile(
         username,
         avatar_url: input.avatar_url?.trim() || null,
         banner_url: nextBanner,
+        badge_ids: input.badge_ids ?? profile.badge_ids,
       }
       return updated
     })
@@ -297,8 +299,8 @@ export async function createTopList(input: CreateTopListInput): Promise<TopListW
     db.topLists.push({
       id: listId,
       user_id: input.userId,
-      title: input.title.trim(),
-      description: input.description.trim() || null,
+      title: maskProfanity(input.title.trim()),
+      description: maskProfanity(input.description.trim()) || null,
       is_public: input.isPublic,
       created_at: now,
     })
@@ -346,7 +348,7 @@ export async function addReply(ratingId: number, body: string): Promise<RatingRe
     id: Date.now(),
     rating_id: ratingId,
     user_id: profile.id,
-    body: body.trim(),
+    body: maskProfanity(body.trim()),
     created_at: new Date().toISOString(),
     profile: {
       username: profile.username,
@@ -357,8 +359,8 @@ export async function addReply(ratingId: number, body: string): Promise<RatingRe
   }
 }
 
-export async function getReplyCount(_userId: string): Promise<number> {
-  return 0
+export async function getReplyStats(_userId: string): Promise<ReplyStats> {
+  return { total: 0, maxPerReview: 0 }
 }
 
 export async function getTopUsers(): Promise<PublicUser[]> {
@@ -460,9 +462,8 @@ export async function signUpDemo(input: {
   const email = input.email.trim().toLowerCase()
   const username = input.username.trim()
   if (!email.includes('@')) return { error: 'Введи корректный email.' }
-  if (username.length < 2 || username.length > 24) {
-    return { error: 'Никнейм должен быть от 2 до 24 символов.' }
-  }
+  const usernameError = validateUsername(username)
+  if (usernameError) return { error: usernameError }
   const db = readDemoDb()
   if (db.accounts.some((account) => account.email === email)) {
     return { error: 'Аккаунт с таким email уже существует.' }
@@ -483,6 +484,7 @@ export async function signUpDemo(input: {
       is_blocked: false,
       is_pro: false,
       pro_since: null,
+      badge_ids: [],
       created_at: new Date().toISOString(),
     })
     next.sessionUserId = id

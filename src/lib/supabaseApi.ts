@@ -1,3 +1,4 @@
+import { maskProfanity, validateUsername } from './profanity'
 import { requireSupabase } from './supabase'
 import { validateOptionalUrl } from './validation'
 import type {
@@ -10,6 +11,7 @@ import type {
   Rating,
   RatingReply,
   RatingWithProfile,
+  ReplyStats,
   RatingWithTitle,
   SaveRatingInput,
   Title,
@@ -149,7 +151,7 @@ export async function saveRating(input: SaveRatingInput): Promise<Rating> {
         user_id: input.userId,
         title_id: input.titleId,
         score: input.score,
-        comment: input.comment.trim() || null,
+        comment: maskProfanity(input.comment.trim()) || null,
       },
       { onConflict: 'user_id,title_id' },
     )
@@ -176,19 +178,22 @@ export async function updateProfile(
 ): Promise<Profile> {
   const client = requireSupabase()
   const username = input.username.trim()
-  if (username.length < 2 || username.length > 24) {
-    throw new Error('Никнейм должен быть от 2 до 24 символов.')
-  }
+  const usernameError = validateUsername(username)
+  if (usernameError) throw new Error(usernameError)
   validateOptionalUrl(input.avatar_url ?? '', 'Ссылка на аватар')
   if (input.banner_url !== undefined) {
     validateOptionalUrl(input.banner_url ?? '', 'Ссылка на шапку')
   }
-  const payload: Record<string, string | null> = {
+  const payload: Record<string, unknown> = {
     username,
     avatar_url: input.avatar_url?.trim() || null,
   }
   if (input.banner_url !== undefined) {
     payload.banner_url = input.banner_url?.trim() || null
+  }
+  if (input.badge_ids !== undefined) {
+    const badges = [...new Set(input.badge_ids.filter(Boolean))].slice(0, 3)
+    payload.badge_ids = badges
   }
   const { data, error } = await client
     .from('profiles')
@@ -272,8 +277,8 @@ export async function createTopList(input: CreateTopListInput): Promise<TopListW
   if (titleIds.length > 25) throw new Error('В одном топе может быть не больше 25 игр.')
 
   const { data, error } = await client.rpc('create_top_list', {
-    p_title: input.title.trim(),
-    p_description: input.description.trim(),
+    p_title: maskProfanity(input.title.trim()),
+    p_description: maskProfanity(input.description.trim()),
     p_is_public: input.isPublic,
     p_title_ids: titleIds,
   })
@@ -308,7 +313,7 @@ export async function getRepliesForTitle(titleId: number): Promise<RatingReply[]
 
 export async function addReply(ratingId: number, body: string): Promise<RatingReply> {
   const client = requireSupabase()
-  const trimmed = body.trim()
+  const trimmed = maskProfanity(body.trim())
   if (!trimmed) throw new Error('Напиши ответ.')
   if (trimmed.length > 600) throw new Error('Ответ не должен быть длиннее 600 символов.')
   const { data: userData, error: userError } = await client.auth.getUser()
@@ -325,15 +330,18 @@ export async function addReply(ratingId: number, body: string): Promise<RatingRe
   return data as RatingReply
 }
 
-export async function getReplyCount(userId: string): Promise<number> {
+export async function getReplyStats(userId: string): Promise<ReplyStats> {
   const client = requireSupabase()
   const { data, error } = await client
     .from('user_reply_stats')
-    .select('reply_count')
+    .select('reply_count, max_review_replies')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw new Error(error.message)
-  return (data?.reply_count as number | undefined) ?? 0
+  return {
+    total: (data?.reply_count as number | undefined) ?? 0,
+    maxPerReview: (data?.max_review_replies as number | undefined) ?? 0,
+  }
 }
 
 export async function getTopUsers(): Promise<PublicUser[]> {

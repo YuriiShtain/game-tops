@@ -617,6 +617,7 @@ export function buildDemoDb(): DemoDb {
       is_blocked: false,
       is_pro: user.id === '22222222-2222-4222-8222-222222222222',
       pro_since: user.id === '22222222-2222-4222-8222-222222222222' ? isoDate(40, 12) : null,
+      badge_ids: [],
       created_at: isoDate(120 - index * 6, 10),
     }
   })

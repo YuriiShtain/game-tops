@@ -16,6 +16,7 @@ import { useActivityTime } from '../hooks/useActivityTime'
 import { useAuth } from '../hooks/useAuth'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
+import { UserBadges } from './UserBadges'
 import { Toaster } from './Toaster'
 import { ScrollToTop } from './ScrollToTop'
 
@@ -113,6 +114,7 @@ export function Layout() {
                       <Crown size={12} className="ml-1 shrink-0 text-violet-300" />
                     )}
                   </span>
+                  <UserBadges ids={profile.badge_ids} />
                 </Link>
                 <button
                   type="button"

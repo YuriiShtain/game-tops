@@ -102,9 +102,14 @@ grant insert, delete on public.rating_replies to authenticated;
 create or replace view public.user_reply_stats as
 select
   r.user_id,
-  count(rr.id)::int as reply_count
+  sum(per_rating.reply_count)::int as reply_count,
+  max(per_rating.reply_count)::int as max_review_replies
 from public.ratings r
-join public.rating_replies rr on rr.rating_id = r.id
+join (
+  select rating_id, count(*)::int as reply_count
+  from public.rating_replies
+  group by rating_id
+) per_rating on per_rating.rating_id = r.id
 group by r.user_id;
 
 grant select on public.user_reply_stats to anon, authenticated;

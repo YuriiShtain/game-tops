@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { ProBadge } from '../components/ProBadge'
 import { RankBadge } from '../components/RankBadge'
 import { TopListCard } from '../components/TopListCard'
+import { UserBadges } from '../components/UserBadges'
 import { api } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { isSafeHttpUrl } from '../lib/validation'
@@ -91,7 +92,10 @@ export function PublicProfile() {
             />
             <div className="pb-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-3xl font-black text-white">{profile.username}</h1>
+                <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-black text-white">
+                  {profile.username}
+                  <UserBadges ids={profile.badge_ids} />
+                </h1>
                 {profile.is_pro && <ProBadge />}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">

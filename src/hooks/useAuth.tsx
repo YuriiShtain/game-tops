@@ -10,6 +10,7 @@ import {
 import { api, isDemoMode } from '../lib/api'
 import { quickDemoLogin, signInDemo, signOutDemo, signUpDemo } from '../lib/demoApi'
 import { useDemoStore } from '../lib/demoStore'
+import { validateUsername } from '../lib/profanity'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 
@@ -33,7 +34,12 @@ interface AuthContextValue {
   signInAsDemo: () => Promise<void>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
-  saveProfile: (username: string, avatarUrl: string, bannerUrl?: string | null) => Promise<AuthResult>
+  saveProfile: (
+    username: string,
+    avatarUrl: string,
+    bannerUrl?: string | null,
+    badgeIds?: string[],
+  ) => Promise<AuthResult>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -179,6 +185,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: 'Заполни никнейм, email и пароль.' }
       }
       if (password.length < 6) return { error: 'Пароль должен быть не короче 6 символов.' }
+      const usernameError = validateUsername(username)
+      if (usernameError) return { error: usernameError }
       if (isDemoMode) return signUpDemo({ email, username })
       if (!supabase) return { error: 'Supabase не настроен.' }
       const { data, error } = await supabase.auth.signUp({
@@ -217,6 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       username: string,
       avatarUrl: string,
       bannerUrl?: string | null,
+      badgeIds?: string[],
     ): Promise<AuthResult> => {
       if (!user) return { error: 'Сначала войди в аккаунт.' }
       try {
@@ -224,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           username,
           avatar_url: avatarUrl,
           ...(bannerUrl !== undefined ? { banner_url: bannerUrl } : {}),
+          ...(badgeIds !== undefined ? { badge_ids: badgeIds } : {}),
         })
         if (!isDemoMode) setLiveProfile(updated)
         return { error: null }

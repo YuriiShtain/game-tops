@@ -16,6 +16,7 @@ export interface Profile {
   is_blocked: boolean
   is_pro: boolean
   pro_since: string | null
+  badge_ids: string[]
   created_at: string
 }
 
@@ -151,6 +152,12 @@ export interface UpdateProfileInput {
   username: string
   avatar_url: string | null
   banner_url?: string | null
+  badge_ids?: string[]
+}
+
+export interface ReplyStats {
+  total: number
+  maxPerReview: number
 }
 
 export interface RatingReply {

@@ -21,6 +21,7 @@ import { PageLoader } from '../components/PageLoader'
 import { Poster } from '../components/Poster'
 import { ProBadge } from '../components/ProBadge'
 import { RankBadge } from '../components/RankBadge'
+import { UserBadges } from '../components/UserBadges'
 import { isSafeHttpUrl } from '../lib/validation'
 import { TopListCard } from '../components/TopListCard'
 import { TopListForm } from '../components/TopListForm'
@@ -51,7 +52,8 @@ export function Profile() {
   const [username, setUsername] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
-  const [replyCount, setReplyCount] = useState(0)
+  const [selectedBadges, setSelectedBadges] = useState<string[]>([])
+  const [replyStats, setReplyStats] = useState({ total: 0, maxPerReview: 0 })
   const [activeSeconds, setActiveSeconds] = useState(0)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
@@ -64,11 +66,11 @@ export function Profile() {
       const [ownRatings, ownLists, replies] = await Promise.all([
         api.getMyRatings(user.id),
         api.getMyTopLists(user.id),
-        api.getReplyCount(user.id).catch(() => 0),
+        api.getReplyStats(user.id).catch(() => ({ total: 0, maxPerReview: 0 })),
       ])
       setRatings(ownRatings)
       setTopLists(ownLists)
-      setReplyCount(replies)
+      setReplyStats(replies)
     } catch (reason) {
       setDataError(reason instanceof Error ? reason.message : 'Не удалось загрузить профиль.')
     } finally {
@@ -93,6 +95,7 @@ export function Profile() {
     setUsername(profile.username)
     setAvatarUrl(profile.avatar_url ?? '')
     setBannerUrl(profile.banner_url ?? '')
+    setSelectedBadges(profile.badge_ids ?? [])
   }, [profile])
 
   if (loading || (!profile && user)) return <PageLoader label="Загружаем профиль" />
@@ -120,7 +123,8 @@ export function Profile() {
   const achievements = getAchievements({
     ratings,
     topLists,
-    replyCount,
+    replyCount: replyStats.total,
+    maxReviewReplies: replyStats.maxPerReview,
     activeSeconds,
     isPro: profile.is_pro,
   })
@@ -140,6 +144,7 @@ export function Profile() {
     setUsername(profile.username)
     setAvatarUrl(profile.avatar_url ?? '')
     setBannerUrl(profile.banner_url ?? '')
+    setSelectedBadges(profile.badge_ids ?? [])
     setProfileError(null)
     setEditOpen(true)
   }
@@ -148,7 +153,7 @@ export function Profile() {
     event.preventDefault()
     setProfileSaving(true)
     setProfileError(null)
-    const result = await saveProfile(username, avatarUrl, bannerUrl)
+    const result = await saveProfile(username, avatarUrl, bannerUrl, selectedBadges)
     if (result.error) {
       setProfileError(result.error)
     } else {
@@ -156,6 +161,14 @@ export function Profile() {
       pushToast('Профиль обновлён')
     }
     setProfileSaving(false)
+  }
+
+  function toggleBadge(id: string) {
+    setSelectedBadges((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id)
+      if (current.length >= 3) return current
+      return [...current, id]
+    })
   }
 
   async function handleDelete(list: TopListWithItems) {
@@ -197,8 +210,9 @@ export function Profile() {
             <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
               @{profile.username.toLowerCase()}
             </p>
-            <h1 className="mt-1 font-display text-3xl font-black tracking-[-0.03em] text-white sm:text-4xl">
+            <h1 className="mt-1 flex flex-wrap items-center gap-2 font-display text-3xl font-black tracking-[-0.03em] text-white sm:text-4xl">
               {profile.username}
+              <UserBadges ids={profile.badge_ids} />
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2.5">
               <RankBadge points={profile.rank_points} showPoints />
@@ -539,7 +553,7 @@ export function Profile() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               minLength={2}
-              maxLength={24}
+              maxLength={15}
               required
               className="input"
             />
@@ -599,6 +613,47 @@ export function Profile() {
                   'Своя шапка доступна с PRO. Текущая стандартная шапка уже применена.'
                 )}
               </div>
+            )}
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <label className="label">Значки у никнейма</label>
+              <span className="text-[10px] text-slate-600">{selectedBadges.length}/3</span>
+            </div>
+            {achievements.some((achievement) => achievement.unlocked) ? (
+              <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                {achievements
+                  .filter((achievement) => achievement.unlocked)
+                  .map((achievement) => {
+                    const meta = getAchievementTitle(achievement, profile.is_pro)
+                    const Icon = achievement.icon
+                    const selected = selectedBadges.includes(achievement.id)
+                    return (
+                      <button
+                        key={achievement.id}
+                        type="button"
+                        onClick={() => toggleBadge(achievement.id)}
+                        className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition ${
+                          selected
+                            ? 'border-violet-400/40 bg-violet-500/10 text-white'
+                            : 'border-line-soft text-slate-400 hover:border-slate-500/40'
+                        }`}
+                      >
+                        <span
+                          className={`grid size-5 shrink-0 place-items-center rounded-full text-[8px] font-black ${achievement.tone}`}
+                        >
+                          {Icon ? <Icon size={11} /> : '18+'}
+                        </span>
+                        <span className="truncate">{meta.title}</span>
+                      </button>
+                    )
+                  })}
+              </div>
+            ) : (
+              <p className="mt-1.5 text-[11px] text-slate-600">
+                Пока нет достижений. Они появятся здесь после первых действий.
+              </p>
             )}
           </div>
 

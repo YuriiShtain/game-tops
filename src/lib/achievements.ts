@@ -15,6 +15,7 @@ export interface AchievementContext {
   ratings: RatingWithTitle[]
   topLists: TopListWithItems[]
   replyCount: number
+  maxReviewReplies: number
   activeSeconds: number
   isPro: boolean
 }
@@ -38,7 +39,7 @@ function hasTopInCategory(topLists: TopListWithItems[], category: string): boole
 }
 
 export function getAchievements(context: AchievementContext): Achievement[] {
-  const { ratings, topLists, replyCount, activeSeconds } = context
+  const { ratings, topLists, replyCount, maxReviewReplies, activeSeconds } = context
   const comments = ratings.filter((rating) => rating.comment?.trim()).length
   const hours = activeSeconds / 3600
   const has18 = topLists.some((list) => /18\+/i.test(list.title))
@@ -119,9 +120,9 @@ export function getAchievements(context: AchievementContext): Achievement[] {
     {
       id: 'noticed-again',
       title: 'Вас снова заметили',
-      description: 'Получить второй ответ на свои отзывы.',
+      description: 'Получить 2 ответа на один свой отзыв.',
       icon: Eye,
-      unlocked: replyCount >= 2,
+      unlocked: maxReviewReplies >= 2,
       tone: 'bg-black text-amber-300',
     },
     {
